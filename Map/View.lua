@@ -859,6 +859,22 @@ local function InsetLine(map, alpha)
     if type(line) == "table" and line.SetAlpha then line:SetAlpha(alpha) end
 end
 
+-- The game's map buttons in HIGH strata (Camelot's map pin button top-left, its map filter dropdown top-right, the
+-- floor dropdown): they work on the game's map under ours and would lie over our map (our window is in the game's
+-- map strata, MEDIUM, so bags and windows lie over it). Docked, they're faded out and let clicks through to our map
+-- (plain widget calls: SetAlpha, EnableMouse), and back when undocked. Kept so every frame (V.Layer).
+local function GameOverlays(map, on)
+    local list = map and map.overlayFrames
+    if type(list) ~= "table" then return end
+    for _, f in ipairs(list) do
+        if type(f) == "table" and f.GetFrameStrata and f:GetFrameStrata() == "HIGH" then
+            local a = on and 1 or 0
+            if f:GetAlpha() ~= a then f:SetAlpha(a) end
+            if f.IsMouseEnabled and f:IsMouseEnabled() ~= on then f:EnableMouse(on) end
+        end
+    end
+end
+
 function V.Dock(map, mapArea)
     if not Ensure() then return end
     local wasDocked = dockedTo ~= nil
@@ -882,12 +898,14 @@ function V.Dock(map, mapArea)
         if not ok then ns.Break("border", err) end
     end
     pcall(InsetLine, map, 0)
+    pcall(GameOverlays, map, false)
     if not wasDocked or not window:IsShown() then Open() end
 end
 
 function V.Undock()
     if not dockedTo then return end
     pcall(InsetLine, dockedTo, 1)
+    pcall(GameOverlays, dockedTo, true)
     dockedTo = nil
     if ns.DungeonView and ns.DungeonView.Watch then ns.DungeonView.Watch(false) end
     if borderCopy then borderCopy:Hide() end
@@ -907,6 +925,7 @@ function V.Layer(map)
     local level = window:GetFrameLevel()
     ns.Dock.Adopt(window, map, ns.Dock.ABOVE_PINS)
     if borderCopy and window:GetFrameLevel() ~= level then borderCopy:SetFrameLevel(window:GetFrameLevel() + 40) end
+    pcall(GameOverlays, map, false)
 end
 
 -- Docked: hide the window while another map lies over the game's (Dungeon Journal's), and show it again after.
