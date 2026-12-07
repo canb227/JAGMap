@@ -1,0 +1,56 @@
+## Interface: 16001
+## Title: Just A Good Map
+## Notes: One seamless, smoothly zooming world map: continent and zone maps, sharpening to the game's own minimap detail up close, with quests, quest areas, your group and guildmates.
+## Author: Stephen
+## Version: 0.5.0
+## SavedVariables: JAGMapDB
+## SavedVariablesPerCharacter: JAGMapCharDB
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+## AddonCompartmentFunc: JAGMap_OnCompartmentClick
+## Category: Just A Good Addons
+## X-Brand: Just A Good (JAG)
+## X-Short-Name: JAGMap
+
+Core\Namespace.lua
+Core\Events.lua
+Core\Database.lua
+Core\Slash.lua
+Data\Minimap.lua
+Data\Zones.lua
+Data\Overlays.lua
+Data\Interiors.lua
+Data\Gaps.lua
+Data\Levels.lua
+Data\Flights.lua
+Data\Transports.lua
+Data\Dungeons.lua
+Data\DungeonMaps.lua
+Map\Projection.lua
+Map\Stages.lua
+Map\Zones.lua
+Map\Preload.lua
+Map\Explore.lua
+Map\ArtLayer.lua
+Map\GapLayer.lua
+Map\ZoneLayer.lua
+Map\MinimapLayer.lua
+Map\Interiors.lua
+Map\Markers.lua
+Map\Corpse.lua
+Map\Flight.lua
+Map\Transports.lua
+Map\Dungeons.lua
+Map\DungeonView.lua
+Map\ZoneBadges.lua
+Map\Pins.lua
+Map\Friends.lua
+Map\Share.lua
+Map\Group.lua
+Map\Quests.lua
+Map\Labels.lua
+Map\Hover.lua
+Map\View.lua
+Map\Dock.lua
+Map\Tune.lua
+Map\Options.lua
+JAGMap.lua

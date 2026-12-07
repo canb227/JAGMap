@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="JAGMAP_TOGGLE" header="JAGMAP" category="ADDONS">
+        JAGMap_Toggle()
+    </Binding>
+</Bindings>
