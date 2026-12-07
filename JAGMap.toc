@@ -12,6 +12,7 @@
 ## X-Short-Name: JAGMap
 ## X-License: MIT
 ## X-Website: https://github.com/canb227/JAGMap
+## X-Curse-Project-ID: 1859708
 
 Core\Namespace.lua
 Core\Events.lua
