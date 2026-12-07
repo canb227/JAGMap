@@ -4,6 +4,7 @@ local addonName, ns = ...
 ns.name = addonName
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 ns.version = GetMeta(addonName, "Version") or "dev"
+if ns.version:find("^@") then ns.version = "dev" end  -- unpackaged checkout: the packager fills @project-version@
 
 local issecret = issecretvalue
 function ns.IsSecret(v)

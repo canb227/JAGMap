@@ -2,7 +2,7 @@
 ## Title: Just A Good Map
 ## Notes: One seamless, smoothly zooming world map: continent and zone maps, sharpening to the game's own minimap detail up close, with quests, quest areas, your group and guildmates.
 ## Author: Stephen
-## Version: 0.5.0
+## Version: @project-version@
 ## SavedVariables: JAGMapDB
 ## SavedVariablesPerCharacter: JAGMapCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
@@ -10,6 +10,8 @@
 ## Category: Just A Good Addons
 ## X-Brand: Just A Good (JAG)
 ## X-Short-Name: JAGMap
+## X-License: MIT
+## X-Website: https://github.com/canb227/JAGMap
 
 Core\Namespace.lua
 Core\Events.lua

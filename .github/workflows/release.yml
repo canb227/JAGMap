@@ -1,0 +1,25 @@
+name: Release
+
+# Push a tag such as v0.6.0-beta1 (beta), v0.6.0-alpha1 (alpha) or v0.6.0 (release) to package the addon and
+# upload it to CurseForge (needs the CF_API_KEY secret and X-Curse-Project-ID in the .toc) and to GitHub Releases.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # v2.7.0 is the first packager release that maps Interface 16xxx to the Forever game version.
+      - uses: BigWigsMods/packager@ac645e59158d7ad4ea4991bd62919ff50057d04f # v2.7.0
