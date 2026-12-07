@@ -44,13 +44,15 @@ local grip
 -- Only what's on screen (the viewport's rect): the game lets go of what isn't drawn.
 local function LayersUnloaded(rect)
     local parts = {}
-    local vl, vb, vw, vh = viewport and viewport:GetRect()
+    -- (screen rects: the canvas is scaled, the viewport isn't)
+    local vl, vr, vb, vt
+    if viewport then vl, vb, vr, vt = viewport:GetScaledRect() if vl then vr, vt = vl + vr, vb + vt end end
     local function Count(name, frame)
         if not frame then return end
         local n, all, mn, mall = 0, 0, 0, 0
         for _, r in ipairs({ frame:GetRegions() }) do
-            local l, b, w, h = r:GetRect()
-            local on = l and vl and l < vl + vw and l + w > vl and b < vb + vh and b + h > vb
+            local l, b, w, h = r:GetScaledRect()
+            local on = l and vl and l < vr and l + w > vl and b < vt and b + h > vb
             if on and r.IsObjectLoaded and r:IsShown() then
                 local mask = r.GetObjectType and r:GetObjectType() == "MaskTexture"
                 if mask then

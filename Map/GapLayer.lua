@@ -36,7 +36,7 @@ local function Build()
             gap:SetTexture(MEDIA .. "Gap" .. inst, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             gap:SetPoint("TOPLEFT", frame, "TOPLEFT", c.gx0, -c.gy0)            -- over the 64 x 64 tile grid
             gap:SetSize(64 * c.tileW, 64 * c.tileH)
-            placed[#placed + 1] = { MEDIA .. "Gap" .. inst, c.gx0, c.gy0, c.gx0 + 64 * c.tileW, c.gy0 + 64 * c.tileH }
+            placed[#placed + 1] = { MEDIA .. "Gap" .. inst, c.gx0, c.gy0, c.gx0 + 64 * c.tileW, c.gy0 + 64 * c.tileH, mask = true }
             local w, h = CELL * c.tileW, CELL * c.tileH
             local ow, oh = OVERLAP * w, OVERLAP * h
             for key, v in pairs(cells) do
@@ -84,9 +84,9 @@ function G.FilesIn(rect, zoom)
     local out = {}
     for _, p in ipairs(placed) do
         if p[4] > rect.x0 and p[2] < rect.x1 and p[5] > rect.y0 and p[3] < rect.y1 then
-            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom }
+            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom, nil, p.mask }
         end
     end
-    if #out > 0 then out[#out + 1] = { MEDIA .. "GapCell", out[1][2], out[1][3] } end
+    if #out > 0 then out[#out + 1] = { MEDIA .. "GapCell", out[1][2], out[1][3], nil, true } end
     return out
 end

@@ -37,7 +37,7 @@ local function Build()
             sea:SetTexture(MEDIA .. "Sea" .. inst, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             sea:SetPoint("TOPLEFT", frame, "TOPLEFT", gx, -gy)
             sea:SetSize(gw, gh)
-            placed[#placed + 1] = { MEDIA .. "Sea" .. inst, gx, gy, gx + gw, gy + gh }
+            placed[#placed + 1] = { MEDIA .. "Sea" .. inst, gx, gy, gx + gw, gy + gh, mask = true }
             local w, h = CELL * c.tileW, CELL * c.tileH
             local ow, oh = OVERLAP * w, OVERLAP * h
             for key, v in pairs(cells) do
@@ -76,7 +76,7 @@ local function Build()
             lines:SetSize(gw, gh)
             lines:AddMaskTexture(hatch)
             textures[#textures + 1] = lines
-            placed[#placed + 1] = { MEDIA .. "Hatch" .. inst, gx, gy, gx + gw, gy + gh }
+            placed[#placed + 1] = { MEDIA .. "Hatch" .. inst, gx, gy, gx + gw, gy + gh, mask = true }
             -- the shoreline: a pale band just off the land's edge
             local shoreMask = frame:CreateMaskTexture()
             shoreMask:SetTexture(MEDIA .. "Shore" .. inst, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -88,7 +88,7 @@ local function Build()
             shore:SetSize(gw, gh)
             shore:AddMaskTexture(shoreMask)
             textures[#textures + 1] = shore
-            placed[#placed + 1] = { MEDIA .. "Shore" .. inst, gx, gy, gx + gw, gy + gh }
+            placed[#placed + 1] = { MEDIA .. "Shore" .. inst, gx, gy, gx + gw, gy + gh, mask = true }
             placed[#placed + 1] = { MEDIA .. "HatchLines", gx, gy, gx + gw, gy + gh, wrap = "REPEAT" }
         end
     end
@@ -103,8 +103,13 @@ function S.FilesIn(rect, zoom)
     local out = {}
     for _, p in ipairs(placed) do
         if p[4] > rect.x0 and p[2] < rect.x1 and p[5] > rect.y0 and p[3] < rect.y1 then
-            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom, p.wrap }
+            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom, p.wrap, p.mask }
         end
+    end
+    local cw = ns.Projection.byInstance and next(ns.Projection.byInstance) and select(2, next(ns.Projection.byInstance))
+    if #out > 0 and cw then             -- the cells' soft edge (GapCell), at a cell's size
+        out[#out + 1] = { MEDIA .. "GapCell", CELL * (1 + 2 * OVERLAP) * cw.tileW * zoom,
+            CELL * (1 + 2 * OVERLAP) * cw.tileH * zoom, nil, true }
     end
     return out
 end

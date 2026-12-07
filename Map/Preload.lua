@@ -65,7 +65,10 @@ end
 -- So the opening view's files are kept drawn at the size the map draws them (FilesIn(rect, zoom)), fully opaque,
 -- all stacked on one pixel in the screen's bottom-left corner that clips them (behind the rest of the UI): one pixel
 -- shows, the game sees each drawn full size. Replaced by each warm-up.
+-- Masks are held as masks (on a plain texture each): the game keeps a file loaded as a mask apart from the same
+-- file loaded as a texture, so holding a mask's file as a texture kept nothing the map's masks use.
 local holder, held, nHeld = nil, {}, 0
+local heldMasks, nMasks = {}, 0
 local heldZone                      -- the zone you were in when the set was held
 
 local function PlayerZone()
@@ -74,7 +77,7 @@ local function PlayerZone()
     return inst and P.byInstance[inst] and ns.Zones.ZoneAt(inst, wx, wy)
 end
 
--- entries: { file, width, height (pixels), wrap mode (optional: "REPEAT"; else CLAMP) }.
+-- entries: { file, width, height (pixels), wrap mode (optional: "REPEAT"; else CLAMP), is a mask (optional) }.
 function PL.Hold(entries)
     if not holder then
         holder = CreateFrame("Frame", nil, UIParent)
@@ -85,11 +88,28 @@ function PL.Hold(entries)
         holder:SetClipsChildren(true)
         holder:EnableMouse(false)
     end
-    local seen = {}
-    nHeld = 0
+    local seen, seenMask = {}, {}
+    nHeld, nMasks = 0, 0
     for _, e in ipairs(entries or {}) do
         local f = e[1]
-        if f and not seen[f] then
+        if f and e[5] and not seenMask[f] then
+            seenMask[f] = true
+            nMasks = nMasks + 1
+            local h = heldMasks[nMasks]
+            if not h then
+                h = { tex = holder:CreateTexture(nil, "BACKGROUND"), mask = holder:CreateMaskTexture() }
+                h.tex:SetColorTexture(1, 1, 1, 1)
+                h.mask:SetAllPoints(h.tex)
+                h.tex:AddMaskTexture(h.mask)
+                heldMasks[nMasks] = h
+            end
+            h.mask:SetTexture(f, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            h.tex:ClearAllPoints()
+            h.tex:SetPoint("CENTER", holder, "CENTER")
+            h.tex:SetSize(math.max(1, e[2]), math.max(1, e[3]))
+            h.tex:Show()
+            h.mask:Show()
+        elseif f and not e[5] and not seen[f] then
             seen[f] = true
             nHeld = nHeld + 1
             local t = held[nHeld]
@@ -105,9 +125,10 @@ function PL.Hold(entries)
         end
     end
     for i = nHeld + 1, #held do held[i]:SetTexture(nil) held[i]:Hide() end
+    for i = nMasks + 1, #heldMasks do heldMasks[i].mask:SetTexture(nil) heldMasks[i].tex:Hide() end
     holder:Show()
     heldZone = PlayerZone()
-    PL.stats.held = nHeld
+    PL.stats.held, PL.stats.heldMasks = nHeld, nMasks
 end
 
 -- As the map opens: how many of the held files the game still had loaded. Returns true when they all were and were
@@ -115,8 +136,13 @@ end
 function PL.NoteOpening()
     local loaded = 0
     for i = 1, nHeld do if held[i]:IsObjectLoaded() then loaded = loaded + 1 end end
-    PL.stats.heldLoadedAtOpen = loaded .. " of " .. nHeld
-    return nHeld > 0 and loaded == nHeld and heldZone ~= nil and heldZone == PlayerZone()
+    local masks = 0
+    for i = 1, nMasks do
+        local m = heldMasks[i].mask
+        if not m.IsObjectLoaded or m:IsObjectLoaded() then masks = masks + 1 end
+    end
+    PL.stats.heldLoadedAtOpen = ns.Format("%d of %d, masks %d of %d", loaded, nHeld, masks, nMasks)
+    return nHeld > 0 and loaded == nHeld and masks == nMasks and heldZone ~= nil and heldZone == PlayerZone()
 end
 
 function PL.HeldCount() return nHeld end

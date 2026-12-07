@@ -419,13 +419,14 @@ function L.IsBuilt(z) return built[z] and true or false end
 -- covers and masks (Map/Preload.lua holds them drawn at that size).
 function L.FilesIn(rect, zoom)
     local out = {}
-    local function Add(region, file)
+    local function Add(region, file, mask)
         local w, h = region:GetSize()
-        out[#out + 1] = { file, (w or 1) * zoom, (h or 1) * zoom }
+        out[#out + 1] = { file, (w or 1) * zoom, (h or 1) * zoom, nil, mask }
     end
     for z, b in pairs(built) do
         if b and b.x1 > rect.x0 and b.x0 < rect.x1 and b.y1 > rect.y0 and b.y0 < rect.y1 then
-            Add(b.mask, MASK_PATH .. z.area)
+            Add(b.mask, MASK_PATH .. z.area, true)
+            for _, m in ipairs(b.coverMasks or {}) do Add(m, m:GetTexture(), true) end
             for _, tex in ipairs(b.textures) do Add(tex, tex:GetTexture()) end
             for _, piece in ipairs(b.cover or {}) do Add(piece.tex, piece.tex:GetTexture()) end
         end

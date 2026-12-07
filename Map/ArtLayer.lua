@@ -52,7 +52,7 @@ function A.Init(canvas)
             mask:SetTexture(MASK .. c.instance, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             mask:SetPoint("TOPLEFT", continents, "TOPLEFT", c.gx0, -c.gy0)      -- covers the 64 x 64 tile grid
             mask:SetSize(64 * c.tileW, 64 * c.tileH)
-            placed[#placed + 1] = { MASK .. c.instance, c.gx0, c.gy0, c.gx0 + 64 * c.tileW, c.gy0 + 64 * c.tileH }
+            placed[#placed + 1] = { MASK .. c.instance, c.gx0, c.gy0, c.gx0 + 64 * c.tileW, c.gy0 + 64 * c.tileH, mask = true }
             Place(continents, tiles, c.x0, c.y0, c.sx, c.sy, "BORDER", 0, mask)
             diag[c.name] = #tiles
         else
@@ -61,12 +61,12 @@ function A.Init(canvas)
     end
 end
 
--- What's drawn in rect, at the zoom: { file, width, height in pixels }.
+-- What's drawn in rect, at the zoom: { file, width, height in pixels, nil, is a mask } (Preload.Hold).
 function A.FilesIn(rect, zoom)
     local out = {}
     for _, p in ipairs(placed) do
         if p[4] > rect.x0 and p[2] < rect.x1 and p[5] > rect.y0 and p[3] < rect.y1 then
-            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom }
+            out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom, nil, p.mask }
         end
     end
     return out
