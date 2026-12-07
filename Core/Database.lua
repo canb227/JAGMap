@@ -53,6 +53,7 @@ ns.On("ADDON_LOADED", function(_, name)
     db.fog = nil        -- 0.2's fog setting
     db.tint = nil       -- 0.3's tint setting
     if db.detail ~= "zones" and db.detail ~= "all" then db.detail = "zones" end
+    db.sea = nil        -- the sea test toggle (crisp is now always on)
     -- Per character: zones this character has stood in (Map/Zones.lua), [area ID] = true.
     local char = type(JAGMapCharDB) == "table" and JAGMapCharDB or {}
     char.zones = type(char.zones) == "table" and char.zones or {}

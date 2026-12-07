@@ -40,6 +40,26 @@ local chrome                    -- BasicFrameTemplateWithInset's own regions and
 local titleText                 -- our title
 local grip
 
+-- Opening diagnostics beyond the zone art: per layer, its shown textures the game hadn't loaded yet (pop-in).
+local function LayersUnloaded()
+    local parts = {}
+    local function Count(name, frame)
+        if not frame then return end
+        local n, all = 0, 0
+        for _, r in ipairs({ frame:GetRegions() }) do
+            if r.IsObjectLoaded and r:IsShown() and r:GetTexture() then
+                all = all + 1
+                if not r:IsObjectLoaded() then n = n + 1 end
+            end
+        end
+        parts[#parts + 1] = ns.Format("%s %d/%d", name, n, all)
+    end
+    Count("art", ns.ArtLayer.frame)
+    Count("continents", ns.ArtLayer.continents)
+    Count("gap+sea", ns.GapLayer.frame)
+    return table.concat(parts, ", ")
+end
+
 local function CursorInViewport()
     local x, y = GetCursorPosition()
     local s = viewport:GetEffectiveScale()
@@ -302,6 +322,7 @@ local function OnUpdate(_, dt)
         local pending, all = ns.ZoneLayer.Pending(rect)
         if opening.frames == 1 then
             opening.firstPending, opening.textures = pending, all
+            opening.layers = LayersUnloaded()
             opening.built = ns.ZoneLayer.stats.builds - opening.builds
         end
         if pending == 0 or opening.frames >= 300 then
@@ -312,7 +333,8 @@ local function OnUpdate(_, dt)
             ns.db.diag.openings = h
             table.insert(h, 1, ns.Format("%s: %d/%d unloaded (pass/frame 1), %d frames%s%s", date and date("%H:%M:%S") or "?",
                 opening.syncPending or -1, opening.firstPending or -1, opening.frames,
-                opening.gated and ", faded in" or "", opening.ready and ", held ready" or ""))
+                opening.gated and ", faded in" or "", opening.ready and ", held ready" or "")
+                .. (opening.layers and ("; not loaded at frame 1: " .. opening.layers) or ""))
             while #h > 10 do table.remove(h) end
             opening = nil
         end
@@ -635,7 +657,7 @@ function V.Warm()
     ns.ZoneLayer.Ensure(r)
     if ns.GapLayer.Ensure then ns.GapLayer.Ensure() end
     local files = ns.ZoneLayer.FilesIn(r, oz)
-    for _, layer in ipairs({ ns.ArtLayer, ns.GapLayer }) do
+    for _, layer in ipairs({ ns.ArtLayer, ns.GapLayer, ns.SeaLayer }) do
         for _, e in ipairs(layer.FilesIn(r, oz)) do files[#files + 1] = e end
     end
     if ns.Preload and ns.Preload.Hold then ns.Preload.Hold(files) end

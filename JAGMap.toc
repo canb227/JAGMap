@@ -22,6 +22,7 @@ Data\Zones.lua
 Data\Overlays.lua
 Data\Interiors.lua
 Data\Gaps.lua
+Data\Sea.lua
 Data\Levels.lua
 Data\Flights.lua
 Data\Transports.lua
@@ -34,6 +35,7 @@ Map\Preload.lua
 Map\Explore.lua
 Map\ArtLayer.lua
 Map\GapLayer.lua
+Map\SeaLayer.lua
 Map\ZoneLayer.lua
 Map\MinimapLayer.lua
 Map\Interiors.lua

@@ -74,7 +74,7 @@ local function PlayerZone()
     return inst and P.byInstance[inst] and ns.Zones.ZoneAt(inst, wx, wy)
 end
 
--- entries: { file, width, height } (pixels).
+-- entries: { file, width, height (pixels), wrap mode (optional: "REPEAT"; else CLAMP) }.
 function PL.Hold(entries)
     if not holder then
         holder = CreateFrame("Frame", nil, UIParent)
@@ -97,7 +97,7 @@ function PL.Hold(entries)
                 t = holder:CreateTexture(nil, "BACKGROUND")
                 held[nHeld] = t
             end
-            t:SetTexture(f, "CLAMP", "CLAMP", "TRILINEAR")
+            t:SetTexture(f, e[4] or "CLAMP", e[4] or "CLAMP", "TRILINEAR")
             t:ClearAllPoints()
             t:SetPoint("CENTER", holder, "CENTER")
             t:SetSize(math.max(1, e[2]), math.max(1, e[3]))

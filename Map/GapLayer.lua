@@ -11,7 +11,7 @@ ns.GapLayer = G
 local MEDIA = "Interface\\AddOns\\" .. addonName .. "\\Media\\"
 local CELL = 2                  -- minimap tiles per cell, each way (as gaps.py)
 local OVERLAP = 0.3             -- each cell's art reaches this far (of a cell) past its edges (as gaps.py)
-local ALPHA = 0.9               -- the fill over the continent map, fully in
+local ALPHA = 1                 -- the fill over the continent map, fully in (the sea fills under its coasts)
 
 local frame
 local built = false
@@ -67,12 +67,16 @@ end
 
 -- level: the view's zoom level (View.Level). The fill comes in with the zone maps.
 -- Built ahead of the zone maps coming in (View.Warm: the hold needs its files).
-function G.Ensure() if not built then Build() end end
+function G.Ensure()
+    if not built then Build() end
+    if ns.SeaLayer then ns.SeaLayer.Apply() end
+end
 
 function G.Update(level)
     local a = ns.Stages.Alpha("zones", level)
     frame:SetAlpha(a * ALPHA)
     if a > 0 and not built then Build() end
+    if a > 0 and ns.SeaLayer then ns.SeaLayer.Apply() end
 end
 
 -- What's drawn in rect, at the zoom: { file, width, height in pixels } (the cells' soft-edge mask, one file, too).
