@@ -850,6 +850,15 @@ local function BorderCopy(map)
     borderCopy:Show()
 end
 
+-- The game's border frame (HIGH strata, over its map and ours) draws a thin line (InsetBorderTop) along the top of
+-- its own map area, under its nav bar; our map starts higher, so the line would cut across it. Docked, it's faded out
+-- (a plain widget call, as Dock.lua's sizing; nothing written into the game's tables), and back when undocked.
+local function InsetLine(map, alpha)
+    local border = map and map.BorderFrame
+    local line = type(border) == "table" and border.InsetBorderTop
+    if type(line) == "table" and line.SetAlpha then line:SetAlpha(alpha) end
+end
+
 function V.Dock(map, mapArea)
     if not Ensure() then return end
     local wasDocked = dockedTo ~= nil
@@ -872,11 +881,13 @@ function V.Dock(map, mapArea)
         local ok, err = pcall(BorderCopy, map)
         if not ok then ns.Break("border", err) end
     end
+    pcall(InsetLine, map, 0)
     if not wasDocked or not window:IsShown() then Open() end
 end
 
 function V.Undock()
     if not dockedTo then return end
+    pcall(InsetLine, dockedTo, 1)
     dockedTo = nil
     if ns.DungeonView and ns.DungeonView.Watch then ns.DungeonView.Watch(false) end
     if borderCopy then borderCopy:Hide() end
