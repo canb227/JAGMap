@@ -335,7 +335,8 @@ local function OnUpdate(_, dt)
         local pending, all = ns.ZoneLayer.Pending(rect)
         if opening.frames == 1 then
             opening.firstPending, opening.textures = pending, all
-            opening.layers = LayersUnloaded(rect)
+            local lok, layers = pcall(LayersUnloaded, rect)
+            opening.layers = lok and layers or ("error: " .. tostring(layers))
             opening.built = ns.ZoneLayer.stats.builds - opening.builds
         end
         if pending == 0 or opening.frames >= 300 then

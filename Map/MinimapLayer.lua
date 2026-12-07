@@ -75,8 +75,9 @@ function M.ReleaseAll()
     box = nil
 end
 
-local function Inside(view)
-    return box and view.x0 >= box.x0 + box.inner and view.y0 >= box.y0 + box.inner
+local function Inside(view)       -- (and not much smaller than the view the box was made for: as ZoneLayer's)
+    local m = math.max(view.x1 - view.x0, view.y1 - view.y0)
+    return box and m * 2 >= box.m and view.x0 >= box.x0 + box.inner and view.y0 >= box.y0 + box.inner
         and view.x1 <= box.x1 - box.inner and view.y1 <= box.y1 - box.inner
 end
 
@@ -85,7 +86,7 @@ local function NewBox(view)
     local P = ns.Projection
     local m = math.max(view.x1 - view.x0, view.y1 - view.y0)
     box = { x0 = view.x0 - m * MARGIN, y0 = view.y0 - m * MARGIN, x1 = view.x1 + m * MARGIN,
-        y1 = view.y1 + m * MARGIN, inner = m * (MARGIN - SLACK) }
+        y1 = view.y1 + m * MARGIN, inner = m * (MARGIN - SLACK), m = m }
     for key, tex in pairs(active) do
         if tex.x1 < box.x0 or tex.x0 > box.x1 or tex.y1 < box.y0 or tex.y0 > box.y1 then Release(key, tex) end
     end

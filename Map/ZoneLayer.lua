@@ -297,15 +297,19 @@ local function Build(z)
     L.stats.textures = L.stats.textures + #b.textures
 end
 
+-- Whether the view still fits the keep box: inside it, and not much smaller than the view it was made for (zoomed
+-- back in, a box made zoomed out kept every zone of the wide view built, the closer view always "inside" it: the
+-- game then let textures go and the map popped in on every opening).
 local function Inside(view)
-    return box and view.x0 >= box.x0 + box.inner and view.y0 >= box.y0 + box.inner
+    local m = math.max(view.x1 - view.x0, view.y1 - view.y0)
+    return box and m * 2 >= box.m and view.x0 >= box.x0 + box.inner and view.y0 >= box.y0 + box.inner
         and view.x1 <= box.x1 - box.inner and view.y1 <= box.y1 - box.inner
 end
 
 local function NewBox(view)
     local m = math.max(view.x1 - view.x0, view.y1 - view.y0)
     box = { x0 = view.x0 - m * MARGIN, y0 = view.y0 - m * MARGIN, x1 = view.x1 + m * MARGIN,
-        y1 = view.y1 + m * MARGIN, inner = m * (MARGIN - SLACK) }
+        y1 = view.y1 + m * MARGIN, inner = m * (MARGIN - SLACK), m = m }
     for _, c in ipairs(ns.Projection.continents) do
         for _, z in ipairs(ns.Zones.Zones(c.instance)) do
             local b = built[z]
