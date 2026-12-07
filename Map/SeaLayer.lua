@@ -94,13 +94,18 @@ local function Build()
     end
 end
 
+-- Diagnostics only (/jagmap debug sea, this session): the sea hidden and not held, to rule it in or out.
+S.off = false
+
 -- Called with the gap fill's (View.Warm, GapLayer.Update): built the first time it's wanted.
 function S.Apply()
-    if not built and ns.GapLayer.frame then Build() end
+    if not built and ns.GapLayer.frame and not S.off then Build() end
+    for _, t in ipairs(textures) do t:SetShown(not S.off) end
 end
 
 function S.FilesIn(rect, zoom)
     local out = {}
+    if S.off then return out end
     for _, p in ipairs(placed) do
         if p[4] > rect.x0 and p[2] < rect.x1 and p[5] > rect.y0 and p[3] < rect.y1 then
             out[#out + 1] = { p[1], (p[4] - p[2]) * zoom, (p[5] - p[3]) * zoom, p.wrap }

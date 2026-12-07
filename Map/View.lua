@@ -41,22 +41,35 @@ local titleText                 -- our title
 local grip
 
 -- Opening diagnostics beyond the zone art: per layer, its shown textures the game hadn't loaded yet (pop-in).
-local function LayersUnloaded()
+-- Only what's on screen (the viewport's rect): the game lets go of what isn't drawn.
+local function LayersUnloaded(rect)
     local parts = {}
+    local vl, vb, vw, vh = viewport and viewport:GetRect()
     local function Count(name, frame)
         if not frame then return end
-        local n, all = 0, 0
+        local n, all, mn, mall = 0, 0, 0, 0
         for _, r in ipairs({ frame:GetRegions() }) do
-            if r.IsObjectLoaded and r:IsShown() and r:GetTexture() then
-                all = all + 1
-                if not r:IsObjectLoaded() then n = n + 1 end
+            local l, b, w, h = r:GetRect()
+            local on = l and vl and l < vl + vw and l + w > vl and b < vb + vh and b + h > vb
+            if on and r.IsObjectLoaded and r:IsShown() then
+                local mask = r.GetObjectType and r:GetObjectType() == "MaskTexture"
+                if mask then
+                    mall = mall + 1
+                    if not r:IsObjectLoaded() then mn = mn + 1 end
+                elseif r:GetTexture() then
+                    all = all + 1
+                    if not r:IsObjectLoaded() then n = n + 1 end
+                end
             end
         end
-        parts[#parts + 1] = ns.Format("%s %d/%d", name, n, all)
+        parts[#parts + 1] = ns.Format("%s %d/%d (masks %d/%d)", name, n, all, mn, mall)
     end
     Count("art", ns.ArtLayer.frame)
     Count("continents", ns.ArtLayer.continents)
     Count("gap+sea", ns.GapLayer.frame)
+    if ns.ZoneLayer.MasksPending then
+        parts[#parts + 1] = ns.Format("zone masks %d/%d", ns.ZoneLayer.MasksPending(rect))
+    end
     return table.concat(parts, ", ")
 end
 
@@ -322,7 +335,7 @@ local function OnUpdate(_, dt)
         local pending, all = ns.ZoneLayer.Pending(rect)
         if opening.frames == 1 then
             opening.firstPending, opening.textures = pending, all
-            opening.layers = LayersUnloaded()
+            opening.layers = LayersUnloaded(rect)
             opening.built = ns.ZoneLayer.stats.builds - opening.builds
         end
         if pending == 0 or opening.frames >= 300 then

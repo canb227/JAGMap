@@ -119,7 +119,14 @@ ns.Command("perf", "measure Just A Good Map's CPU for a while (/jagmap perf 15),
         ns.db.diag.perf = out
     end)
 end)
-ns.Command("debug", "print zoom and tile counts", function()
+ns.Command("debug", "print zoom and tile counts", function(arg)
+    if arg == "sea" then        -- diagnostics: hide the crisp sea for this session (pop-in hunt)
+        ns.SeaLayer.off = not ns.SeaLayer.off
+        ns.SeaLayer.Apply()
+        ns.View.Refresh()
+        ns.Print("crisp sea %s for this session", ns.SeaLayer.off and "off" or "on")
+        return
+    end
     if ns.View.IsShown() then ns.View.Debug() else ns.Print("open the map first") end
 end)
 ns.Command("reset", "put the window back in the middle (docked: the game's map at its own size and place) and forget the saved view", function() ns.View.ResetWindow() end)

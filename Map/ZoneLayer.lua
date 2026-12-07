@@ -429,6 +429,19 @@ function L.FilesIn(rect, zoom)
     return out
 end
 
+-- Diagnostics: the built zones' masks (in rect) the game hasn't loaded yet, and all of them. A zone's art draws
+-- nothing where its mask isn't loaded, even when the art itself is.
+function L.MasksPending(rect)
+    local n, all = 0, 0
+    for _, b in pairs(built) do
+        if b and b.mask and (not rect or (b.x1 > rect.x0 and b.x0 < rect.x1 and b.y1 > rect.y0 and b.y0 < rect.y1)) then
+            all = all + 1
+            if b.mask.IsObjectLoaded and not b.mask:IsObjectLoaded() then n = n + 1 end
+        end
+    end
+    return n, all
+end
+
 -- Textures of the built zones (in rect, if given: the game only loads what's drawn) the game hasn't loaded yet (they
 -- draw nothing until it has), and all of them.
 function L.Pending(rect)
