@@ -582,7 +582,7 @@ local function Blob(z, cache, layer, fill)
     end
     frame:SetFillTexture("Interface\\WorldMap\\UI-QuestBlob-Inside")
     frame:SetBorderTexture("Interface\\WorldMap\\UI-QuestBlob-Outside")
-    frame:SetFillAlpha(fill or 128)
+    frame:SetFillAlpha(fill or 72)                  -- (the game's map uses 128: heavy over our brighter art)
     frame:SetBorderAlpha(192)
     frame:SetBorderScalar(1.0)
     frame:EnableMouse(false)
