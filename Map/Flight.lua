@@ -7,7 +7,7 @@
 -- Plaguelands' towers), and so does its own map.
 -- With Just A Good Flight Path installed (its global JAGFlightPath), flight times too: hovering a flight point
 -- gives the time from the one you picked (click one; click it again to stop), or from the nearest one to you,
--- and draws the route; the picked one is ringed. Without it, none of this shows.
+-- and draws the way the flight really goes; the picked one is ringed. Without it, none of this shows.
 local _, ns = ...
 local F = {}
 ns.Flight = F
@@ -35,11 +35,45 @@ local routeLines = {}
 
 local function FlightPath() return _G.JAGFlightPath end
 
+local routeCanvas                -- the route on show, as canvas points { x1, y1, ... }; nil for pin-to-pin lines
+
 local function HideRoute()
+    routeCanvas = nil
     for _, l in ipairs(routeLines) do l:Hide() end
 end
 
--- The route from the flight-time origin to this pin, drawn between the pins it goes through.
+local function RouteLine(i)
+    local l = routeLines[i]
+    if not l then
+        l = layer:CreateLine(nil, "BACKGROUND")
+        routeLines[i] = l
+    end
+    return l
+end
+
+-- The way the flight really goes (JAGFlightPath.RouteLine: the flights' own points), placed over the map's view;
+-- again whenever the view moves (F.Update).
+local function PlaceRoute()
+    if not routeCanvas then return end
+    local V = ns.View
+    local n = 0
+    local px, py = V.ToViewport(routeCanvas[1], routeCanvas[2])
+    for k = 3, #routeCanvas - 1, 2 do
+        local x, y = V.ToViewport(routeCanvas[k], routeCanvas[k + 1])
+        n = n + 1
+        local l = RouteLine(n)
+        l:ClearAllPoints()
+        l:SetColorTexture(1, 0.82, 0.1, 0.95)
+        l:SetThickness(3)
+        l:SetStartPoint("TOPLEFT", layer, px, -py)
+        l:SetEndPoint("TOPLEFT", layer, x, -y)
+        l:Show()
+        px, py = x, y
+    end
+    for i = n + 1, #routeLines do routeLines[i]:Hide() end
+end
+
+-- The route from the flight-time origin to this pin: the way it really flies, or pin to pin if that's unknown.
 local function ShowRoute(pin)
     HideRoute()
     local fp = FlightPath()
@@ -48,16 +82,28 @@ local function ShowRoute(pin)
     if not ok or not origin or origin == pin.nodeID then return end
     local ok2, secs, route = pcall(fp.Estimate, origin, pin.nodeID)
     if not ok2 or not secs or type(route) ~= "table" then return end
+    if fp.RouteLine then
+        local ok3, pts, instance = pcall(fp.RouteLine, route)
+        local c
+        for _, cont in ipairs(ns.Projection.continents or {}) do
+            if cont.instance == instance and cont.top then c = cont end
+        end
+        if ok3 and type(pts) == "table" and #pts >= 4 and c then
+            routeCanvas = {}
+            for k = 1, #pts - 1, 2 do
+                local x, y = ns.Projection.WorldToCanvas(c, pts[k], pts[k + 1])
+                routeCanvas[k], routeCanvas[k + 1] = x, y
+            end
+            PlaceRoute()
+            return
+        end
+    end
     for i = 1, #route - 1 do
         local a, b = byNode[route[i]], byNode[route[i + 1]]
         if a and b and a:IsShown() and b:IsShown() then
-            local l = routeLines[i]
-            if not l then
-                l = layer:CreateLine(nil, "BACKGROUND")
-                l:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Line")
-                l:SetThickness(16)
-                routeLines[i] = l
-            end
+            local l = RouteLine(i)
+            l:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Line")
+            l:SetThickness(16)
             l:ClearAllPoints()
             l:SetStartPoint("CENTER", a)
             l:SetEndPoint("CENTER", b)
@@ -240,7 +286,10 @@ function F.Update(viewChanged)
         lastScale, viewChanged = m, true
         for i = 1, #pins do pins[i]:SetScale(m) end
     end
-    if viewChanged then ns.Pins.PlaceAll(pins, count) end
+    if viewChanged then
+        ns.Pins.PlaceAll(pins, count)
+        PlaceRoute()
+    end
 end
 
 function F.Count() return count end
