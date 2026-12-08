@@ -2,13 +2,13 @@
 -- ns.Ready(fn) runs fn once the table exists (at our ADDON_LOADED), or at once if it already does.
 local addonName, ns = ...
 
-local DB_VERSION = 1
+local DB_VERSION = 2
 local DEFAULTS = {
     dbVersion = DB_VERSION,
     detail = "all",     -- "zones": as discovered (detail in discovered zones, explored overlays); "all": revealed
     fades = {},         -- zoom level where each layer starts fading in (Map/Stages.lua); empty: defaults
     fadeEnds = {},      -- ... and where it's fully in
-    labels = true,      -- zone name labels with their level ranges (Map/Labels.lua)
+    labels = false,     -- zone name labels with their level ranges (Map/Labels.lua)
     dock = true,        -- the game's map (M) opens as JAGMap over it, its quest log beside (Map/Dock.lua)
     cityDetail = false, -- cities' minimap detail up close (off: the city's own map stays over it; Map/ZoneLayer.lua)
     underground = true, -- underground places' maps (Map/Interiors.lua) ...
@@ -18,7 +18,7 @@ local DEFAULTS = {
     zeppelins = true,   -- ... and zeppelins' 
     guildMembers = true, -- guildmates' dots and zone badges (Map/Group.lua, Map/ZoneBadges.lua)
     dungeonNames = true, -- dungeon entrances' short names (Map/Dungeons.lua) ...
-    dungeonLevels = true, -- ... and level ranges
+    dungeonLevels = false, -- ... and level ranges (always in the entrance's tooltip)
     dungeons = true,    -- dungeon and raid entrances' icons (Map/Dungeons.lua)
     revealYards = 45,   -- how far away an area gets revealed (Map/Explore.lua)
     hoverZone = 0.5,    -- hover highlight strengths (Map/Hover.lua): zone ...
@@ -46,6 +46,9 @@ end
 ns.On("ADDON_LOADED", function(_, name)
     if name ~= addonName then return end
     local db = type(JAGMapDB) == "table" and JAGMapDB or {}
+    -- version 2 turned zone labels and dungeon level ranges off by default: saved settings from before still held
+    -- the old defaults, so they take the new ones once (ticking them back on is kept from then on)
+    if type(db.dbVersion) == "number" and db.dbVersion < 2 then db.labels, db.dungeonLevels = false, false end
     for k, v in pairs(DEFAULTS) do
         if db[k] == nil then db[k] = DeepCopy(v) end
     end
