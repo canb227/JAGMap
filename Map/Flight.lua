@@ -31,6 +31,7 @@ local function Visible(faction, node)
 end
 
 local byNode = {}               -- node ID -> its pin, while shown
+local pressed                   -- the pin a press started on (the click lands on it even if the cursor slid)
 local routeLines = {}
 
 local function FlightPath() return _G.JAGFlightPath end
@@ -179,7 +180,21 @@ local function Pin(i)
     p.glow:SetBlendMode("ADD")
     p.glow:SetAlpha(0.6)
     p.glow:Hide()
-    ns.Pins.HoverOnly(p)
+    -- clickable (a click picks it for flight times), passing presses on to the map so a drag from it still pans,
+    -- as the dungeon entrances and docks do
+    p:EnableMouse(true)
+    p:SetScript("OnMouseDown", function(self, button)
+        pressed = self
+        local vp = ns.View.Viewport()
+        local fn = vp and vp:GetScript("OnMouseDown")
+        if fn then fn(vp, button) end
+    end)
+    p:SetScript("OnMouseUp", function(_, button)
+        local vp = ns.View.Viewport()
+        local fn = vp and vp:GetScript("OnMouseUp")
+        if fn then fn(vp, button) end
+        pressed = nil
+    end)
     p:SetScript("OnEnter", OnEnter)
     p:SetScript("OnLeave", OnLeave)
     pins[i] = p
@@ -267,14 +282,18 @@ end
 -- are counted from (or stop, if it already is). True if the click was taken.
 function F.Click(pin)
     local fp = FlightPath()
+    ns.db.diag.flightClick = { api = fp ~= nil, node = pin and pin.nodeID, undiscovered = pin and pin.undiscovered }
     if not (fp and fp.ToggleOrigin and pin and pin.nodeID and not pin.undiscovered) then return false end
-    pcall(fp.ToggleOrigin, pin.nodeID)
+    local ok, err = pcall(fp.ToggleOrigin, pin.nodeID)
+    if not ok then ns.Break("Flight times (JAGFlightPath)", err) end
+    ns.db.diag.flightClick.picked = fp.GetPickedOrigin and fp.GetPickedOrigin()
     ShowPicked()
     if pin:IsMouseOver() then OnEnter(pin) end      -- the tooltip now reads from the new origin
     return true
 end
 
 function F.PinUnderMouse()
+    if pressed and pressed:IsShown() then return pressed end
     for i = 1, count do
         local p = pins[i]
         if p:IsShown() and p:IsMouseOver() then return p end
