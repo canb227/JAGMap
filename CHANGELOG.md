@@ -1,5 +1,15 @@
 # Just A Good Map
 
+## 0.6.0-beta2
+
+- A party member who's also in your guild shows as one dot, not two.
+- City minimaps are off by default: up close, the capitals keep the game's own city maps. Tick City minimaps in
+  the options to bring the minimap detail back.
+- Zone labels and dungeon level ranges are off by default (turned off once for existing settings too); the level
+  ranges are always in a dungeon entrance's tooltip.
+- A close button on the Advanced Options panel.
+- A smaller zone title and area name at the top of the map.
+
 ## 0.6.0-beta1
 
 First public beta, and the first release under the Just A Good (JAG) name (formerly Panorama).
