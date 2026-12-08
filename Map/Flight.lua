@@ -112,13 +112,22 @@ local function ShowRoute(pin)
     end
 end
 
+local PICKED_SCALE = 1.4        -- the picked flight point stands out: bigger, lit and ringed
+
+-- Show which flight point is picked as the origin for flight times (one at a time: picking another moves it).
 local function ShowPicked()
     local fp = FlightPath()
     local picked = fp and fp.GetPickedOrigin and fp.GetPickedOrigin()
+    local m = ns.IconScale("sizeFlights")
     for i = 1, count do
         local p = pins[i]
-        if p.ring then p.ring:SetShown(picked ~= nil and p.nodeID == picked) end
+        local on = picked ~= nil and p.nodeID == picked
+        if p.ring then p.ring:SetShown(on) end
+        if p.glow then p.glow:SetShown(on) end
+        p:SetScale(m * (on and PICKED_SCALE or 1))
+        p:SetFrameLevel(layer:GetFrameLevel() + (on and 10 or 1))    -- on top of its neighbours
     end
+    if layer then ns.Pins.PlaceAll(pins, count) end
 end
 
 local function OnEnter(self)
@@ -164,6 +173,12 @@ local function Pin(i)
     p.ring:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")   -- the game's taxi map's own glow
     p.ring:SetBlendMode("ADD")
     p.ring:Hide()
+    -- ... and lit: its icon again, added on top
+    p.glow = p:CreateTexture(nil, "ARTWORK", nil, 1)
+    p.glow:SetAllPoints()
+    p.glow:SetBlendMode("ADD")
+    p.glow:SetAlpha(0.6)
+    p.glow:Hide()
     ns.Pins.HoverOnly(p)
     p:SetScript("OnEnter", OnEnter)
     p:SetScript("OnLeave", OnLeave)
@@ -199,10 +214,12 @@ local function AddNodes(uiMap, toCanvas, faction, seen)
             if atlas and kit and ATLAS_WITH_TEXTURE_KIT_PREFIX then
                 atlas = ATLAS_WITH_TEXTURE_KIT_PREFIX:format(kit, atlas)
             end
-            if atlas and ns.HasAtlas(atlas) then
-                p.icon:SetAtlas(atlas)
-            else
-                p.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
+            for _, t in ipairs({ p.icon, p.glow }) do
+                if atlas and ns.HasAtlas(atlas) then
+                    t:SetAtlas(atlas)
+                else
+                    t:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
+                end
             end
             stats.nodes = stats.nodes + 1
             if p.undiscovered then stats.undiscovered = stats.undiscovered + 1 end
@@ -285,6 +302,7 @@ function F.Update(viewChanged)
     if m ~= lastScale then
         lastScale, viewChanged = m, true
         for i = 1, #pins do pins[i]:SetScale(m) end
+        ShowPicked()
     end
     if viewChanged then
         ns.Pins.PlaceAll(pins, count)
