@@ -10,6 +10,7 @@ local DEFAULTS = {
     fadeEnds = {},      -- ... and where it's fully in
     labels = true,      -- zone name labels with their level ranges (Map/Labels.lua)
     dock = true,        -- the game's map (M) opens as JAGMap over it, its quest log beside (Map/Dock.lua)
+    cityDetail = false, -- cities' minimap detail up close (off: the city's own map stays over it; Map/ZoneLayer.lua)
     underground = true, -- underground places' maps (Map/Interiors.lua) ...
     undergroundAlpha = 0.5, -- ... at this opacity until hovered
     flights = true,     -- flight points (Map/Flight.lua)

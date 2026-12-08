@@ -52,9 +52,11 @@ end
 
 local function ArtRect(z) return ns.Projection.ZoneRect(z) end
 
--- Whether a zone's art goes below the minimap detail: unlocked, and for a city its zone too.
+-- Whether a zone's art goes below the minimap detail: unlocked, and for a city its zone too, and only with city
+-- minimaps on (ns.db.cityDetail, off by default: the city's own map stays over the detail).
 local function Below(z)
     if not ns.Zones.IsUnlocked(z) then return false end
+    if z.inset and not ns.db.cityDetail then return false end
     local p = z.inset and z.parent and ns.Zones.ByArea(z.parent)
     return not p or ns.Zones.IsUnlocked(p)
 end
@@ -385,6 +387,13 @@ function L.Update(view)
     return next(retryAt) ~= nil                         -- (keep being called while a zone waits to be retried)
 end
 
+-- City minimaps on or off: the cities move over or under the minimap detail.
+function L.SetCityDetail(on)
+    ns.db.cityDetail = on and true or false
+    L.OnUnlocksChanged()
+    if ns.View then ns.View.Refresh() end
+end
+
 -- A zone was unlocked (or "reveal all" changed): rebuild the zones that changed frame or overlays.
 function L.OnUnlocksChanged()
     local revealed = ns.db.detail == "all"
@@ -404,16 +413,18 @@ end
 
 function L.Counts()
     local zones, locked = 0, 0
-    for _, b in pairs(built) do
+    for z, b in pairs(built) do
         if b then
             zones = zones + 1
-            if b.frame == above then locked = locked + 1 end
+            if not ns.Zones.IsUnlocked(z) then locked = locked + 1 end
         end
     end
     return zones, locked, L.stats.textures
 end
 
 function L.IsBuilt(z) return built[z] and true or false end
+-- Whether zone z is built under the minimap detail (tests).
+function L.IsBelow(z) return built[z] and built[z].frame == below or false end
 
 -- What the built zones in rect draw, at the zoom: { file, width, height in pixels } for their art, explored areas,
 -- covers and masks (Map/Preload.lua holds them drawn at that size).
