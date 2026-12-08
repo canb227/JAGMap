@@ -139,8 +139,13 @@ local function Create(parent)
     panel:SetScript("OnMouseWheel", function() end)
     local title = Label(panel, "GameFontNormal", "Zoom stages")
     title:SetPoint("TOPLEFT", 12, -10)
+    -- the game's close button (X) in the corner, so the panel closes where it is
+    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", 2, 2)
+    close:SetScript("OnClick", function() panel:Hide() end)
+    panel.close = close
     current = Label(panel)
-    current:SetPoint("TOPRIGHT", -12, -12)
+    current:SetPoint("TOPRIGHT", -36, -12)
     local y = -30
     for _, stage in ipairs(ns.Stages.ORDER) do
         local name = Label(panel, "GameFontNormalSmall", ns.Stages.NAMES[stage])
@@ -191,3 +196,4 @@ function T.Toggle()
 end
 
 function T.IsShown() return panel ~= nil and panel:IsShown() end
+function T.CloseButton() return panel and panel.close end
