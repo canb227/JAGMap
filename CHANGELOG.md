@@ -1,5 +1,13 @@
 # Just A Good Map
 
+## 0.6.0-beta3
+
+- With Just A Good Flight Path installed: flight times between flight points (click one to pick it, it's lit and
+  bigger), and hovered flight routes follow the flights' real paths.
+- Flight points take clicks reliably.
+- With City minimaps off, Undercity's and Ironforge's own underground minimap images stay hidden too.
+- A lighter fill for the selected and hovered quest's areas.
+
 ## 0.6.0-beta2
 
 - A party member who's also in your guild shows as one dot, not two.
