@@ -5,9 +5,9 @@
 -- flight master) and when the map opens. Fixed size over the canvas, the same at every zoom. Only nodes that
 -- really are flight masters (Data/Flights.lua): the game also lists ones nobody can fly from (Eastern
 -- Plaguelands' towers), and so does its own map.
--- With Just A Good Flight Path installed (its global JAGFlightPath), flight times too: hovering a flight point
--- gives the time from the one you picked (click one; click it again to stop), or from the nearest one to you,
--- and draws the way the flight really goes; the picked one is ringed. Without it, none of this shows.
+-- Other addons can add to the flight points through the global JAGMap.FlightPins (below): Just A Good Flight
+-- Path uses it for flight times (pick a point by clicking it, hover another for the time and route). JAGMap
+-- itself only offers the pins, their clicks and hovers, and a way to draw over the map.
 local _, ns = ...
 local F = {}
 ns.Flight = F
@@ -32,103 +32,30 @@ end
 
 local byNode = {}               -- node ID -> its pin, while shown
 local pressed                   -- the pin a press started on (the click lands on it even if the cursor slid)
-local routeLines = {}
+local handlers = {}             -- other addons' (JAGMap.FlightPins.RegisterHandler)
 
-local function FlightPath() return _G.JAGFlightPath end
-
-local routeCanvas                -- the route on show, as canvas points { x1, y1, ... }; nil for pin-to-pin lines
-
-local function HideRoute()
-    routeCanvas = nil
-    for _, l in ipairs(routeLines) do l:Hide() end
-end
-
-local function RouteLine(i)
-    local l = routeLines[i]
-    if not l then
-        l = layer:CreateLine(nil, "BACKGROUND")
-        routeLines[i] = l
-    end
-    return l
-end
-
--- The way the flight really goes (JAGFlightPath.RouteLine: the flights' own points), placed over the map's view;
--- again whenever the view moves (F.Update).
-local function PlaceRoute()
-    if not routeCanvas then return end
-    local V = ns.View
-    local n = 0
-    local px, py = V.ToViewport(routeCanvas[1], routeCanvas[2])
-    for k = 3, #routeCanvas - 1, 2 do
-        local x, y = V.ToViewport(routeCanvas[k], routeCanvas[k + 1])
-        n = n + 1
-        local l = RouteLine(n)
-        l:ClearAllPoints()
-        l:SetColorTexture(1, 0.82, 0.1, 0.95)
-        l:SetThickness(3)
-        l:SetStartPoint("TOPLEFT", layer, px, -py)
-        l:SetEndPoint("TOPLEFT", layer, x, -y)
-        l:Show()
-        px, py = x, y
-    end
-    for i = n + 1, #routeLines do routeLines[i]:Hide() end
-end
-
--- The route from the flight-time origin to this pin: the way it really flies, or pin to pin if that's unknown.
-local function ShowRoute(pin)
-    HideRoute()
-    local fp = FlightPath()
-    if not (fp and fp.GetOrigin and fp.Estimate and pin.nodeID) then return end
-    local ok, origin = pcall(fp.GetOrigin)
-    if not ok or not origin or origin == pin.nodeID then return end
-    local ok2, secs, route = pcall(fp.Estimate, origin, pin.nodeID)
-    if not ok2 or not secs or type(route) ~= "table" then return end
-    if fp.RouteLine then
-        local ok3, pts, instance = pcall(fp.RouteLine, route)
-        local c
-        for _, cont in ipairs(ns.Projection.continents or {}) do
-            if cont.instance == instance and cont.top then c = cont end
-        end
-        if ok3 and type(pts) == "table" and #pts >= 4 and c then
-            routeCanvas = {}
-            for k = 1, #pts - 1, 2 do
-                local x, y = ns.Projection.WorldToCanvas(c, pts[k], pts[k + 1])
-                routeCanvas[k], routeCanvas[k + 1] = x, y
+-- Call every handler's method; true if any returned true. A handler's error is reported once and then it's
+-- dropped for the session.
+local function Call(method, ...)
+    local taken = false
+    for i = #handlers, 1, -1 do
+        local h = handlers[i]
+        local fn = h[method]
+        if fn then
+            local ok, r = pcall(fn, ...)
+            if not ok then
+                ns.Break("Flight point add-on (" .. tostring(h.name) .. ")", r)
+                table.remove(handlers, i)
+            elseif r then
+                taken = true
             end
-            PlaceRoute()
-            return
         end
     end
-    for i = 1, #route - 1 do
-        local a, b = byNode[route[i]], byNode[route[i + 1]]
-        if a and b and a:IsShown() and b:IsShown() then
-            local l = RouteLine(i)
-            l:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Line")
-            l:SetThickness(16)
-            l:ClearAllPoints()
-            l:SetStartPoint("CENTER", a)
-            l:SetEndPoint("CENTER", b)
-            l:Show()
-        end
-    end
+    return taken
 end
 
-local PICKED_SCALE = 1.4        -- the picked flight point stands out: bigger, lit and ringed
-
--- Show which flight point is picked as the origin for flight times (one at a time: picking another moves it).
-local function ShowPicked()
-    local fp = FlightPath()
-    local picked = fp and fp.GetPickedOrigin and fp.GetPickedOrigin()
-    local m = ns.IconScale("sizeFlights")
-    for i = 1, count do
-        local p = pins[i]
-        local on = picked ~= nil and p.nodeID == picked
-        if p.ring then p.ring:SetShown(on) end
-        if p.glow then p.glow:SetShown(on) end
-        p:SetScale(m * (on and PICKED_SCALE or 1))
-        p:SetFrameLevel(layer:GetFrameLevel() + (on and 10 or 1))    -- on top of its neighbours
-    end
-    if layer then ns.Pins.PlaceAll(pins, count) end
+local function ApplyScale(m)
+    for i = 1, #pins do pins[i]:SetScale(m * (pins[i].extraScale or 1)) end
 end
 
 local function OnEnter(self)
@@ -146,18 +73,13 @@ local function OnEnter(self)
         end
         GameTooltip:AddLine(text, 0.6, 0.6, 0.6, true)
     end
-    local fp = FlightPath()
-    if fp and fp.AddTooltipLines and self.nodeID and not self.undiscovered then
-        local ok, err = pcall(fp.AddTooltipLines, GameTooltip, self.nodeID)
-        if not ok then ns.Break("Flight times (JAGFlightPath)", err) end
-        pcall(ShowRoute, self)
-    end
+    Call("OnEnter", self, GameTooltip)
     GameTooltip:Show()
 end
 
 local function OnLeave(self)
     if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
-    HideRoute()
+    Call("OnLeave", self)
 end
 
 local function Pin(i)
@@ -167,21 +89,8 @@ local function Pin(i)
     p:SetSize(SIZE, SIZE)
     p.icon = p:CreateTexture(nil, "ARTWORK")
     p.icon:SetAllPoints()
-    -- ringed while it's the origin picked for flight times (JAGFlightPath)
-    p.ring = p:CreateTexture(nil, "OVERLAY")
-    p.ring:SetPoint("CENTER")
-    p.ring:SetSize(SIZE * 1.7, SIZE * 1.7)
-    p.ring:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")   -- the game's taxi map's own glow
-    p.ring:SetBlendMode("ADD")
-    p.ring:Hide()
-    -- ... and lit: its icon again, added on top
-    p.glow = p:CreateTexture(nil, "ARTWORK", nil, 1)
-    p.glow:SetAllPoints()
-    p.glow:SetBlendMode("ADD")
-    p.glow:SetAlpha(0.6)
-    p.glow:Hide()
-    -- clickable (a click picks it for flight times), passing presses on to the map so a drag from it still pans,
-    -- as the dungeon entrances and docks do
+    -- clickable (for other addons' handlers), passing presses on to the map so a drag from it still pans, as the
+    -- dungeon entrances and docks do
     p:EnableMouse(true)
     p:SetScript("OnMouseDown", function(self, button)
         pressed = self
@@ -229,12 +138,10 @@ local function AddNodes(uiMap, toCanvas, faction, seen)
             if atlas and kit and ATLAS_WITH_TEXTURE_KIT_PREFIX then
                 atlas = ATLAS_WITH_TEXTURE_KIT_PREFIX:format(kit, atlas)
             end
-            for _, t in ipairs({ p.icon, p.glow }) do
-                if atlas and ns.HasAtlas(atlas) then
-                    t:SetAtlas(atlas)
-                else
-                    t:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
-                end
+            if atlas and ns.HasAtlas(atlas) then
+                p.icon:SetAtlas(atlas)
+            else
+                p.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
             end
             stats.nodes = stats.nodes + 1
             if p.undiscovered then stats.undiscovered = stats.undiscovered + 1 end
@@ -267,29 +174,19 @@ local function Scan()
         pins[i].hidden = true
         pins[i]:Hide()
     end
-    ShowPicked()
+    Call("OnScan")
 end
 
 function F.Init()
     layer = ns.Pins.Group(1)
     ns.db.diag.flight = stats
     pcall(ns.On, "TAXI_NODE_STATUS_CHANGED", function() dirty = true end)
-    local fp = FlightPath()
-    if fp and fp.RegisterCallback then fp.RegisterCallback(ShowPicked) end
 end
 
--- A click on a flight point (View.lua's click handling): with JAGFlightPath, pick it as where flight times
--- are counted from (or stop, if it already is). True if the click was taken.
+-- A click on a flight point (View.lua's click handling): offered to other addons' handlers. True if one took it.
 function F.Click(pin)
-    local fp = FlightPath()
-    ns.db.diag.flightClick = { api = fp ~= nil, node = pin and pin.nodeID, undiscovered = pin and pin.undiscovered }
-    if not (fp and fp.ToggleOrigin and pin and pin.nodeID and not pin.undiscovered) then return false end
-    local ok, err = pcall(fp.ToggleOrigin, pin.nodeID)
-    if not ok then ns.Break("Flight times (JAGFlightPath)", err) end
-    ns.db.diag.flightClick.picked = fp.GetPickedOrigin and fp.GetPickedOrigin()
-    ShowPicked()
-    if pin:IsMouseOver() then OnEnter(pin) end      -- the tooltip now reads from the new origin
-    return true
+    if pin.undiscovered then return false end
+    return Call("OnClick", pin)
 end
 
 function F.PinUnderMouse()
@@ -320,14 +217,47 @@ function F.Update(viewChanged)
     local m = ns.IconScale("sizeFlights")
     if m ~= lastScale then
         lastScale, viewChanged = m, true
-        for i = 1, #pins do pins[i]:SetScale(m) end
-        ShowPicked()
+        ApplyScale(m)
     end
     if viewChanged then
         ns.Pins.PlaceAll(pins, count)
-        PlaceRoute()
+        Call("OnViewChanged")
     end
 end
 
 function F.Count() return count end
 function F.Pin(i) return pins[i] end
+
+-- ---- for other addons: JAGMap.FlightPins -------------------------------------------------------------------
+-- RegisterHandler(h): h.name, and any of h.OnEnter(pin, tooltip) (add tooltip lines; JAGMap shows it after),
+--   h.OnLeave(pin), h.OnClick(pin) -> true if taken, h.OnScan() (the pins were rebuilt), h.OnViewChanged() (the
+--   map moved or zoomed: redo anything drawn over it).
+-- Pins(): the flight point pins shown, each a frame with .nodeID (C_TaxiMap's), .name, .undiscovered, .icon.
+-- PinForNode(nodeID), SetPinScale(pin, factor) (on top of the user's icon size), Layer() (a frame over the map
+--   to draw on), WorldToLayer(instance, x, y) -> x, y from Layer()'s top left (y down), for a world position on
+--   a continent (instance 0 Eastern Kingdoms, 1 Kalimdor); nil if not on the map.
+JAGMap = JAGMap or {}
+JAGMap.FlightPins = {
+    apiVersion = 1,
+    RegisterHandler = function(h) handlers[#handlers + 1] = h end,
+    Pins = function()
+        local list = {}
+        for i = 1, count do list[i] = pins[i] end
+        return list
+    end,
+    PinForNode = function(id) return byNode[id] end,
+    SetPinScale = function(pin, factor)
+        pin.extraScale = factor
+        pin:SetScale(ns.IconScale("sizeFlights") * (factor or 1))
+        ns.Pins.Place(pin)
+    end,
+    Layer = function() return layer end,
+    WorldToLayer = function(instance, wx, wy)
+        local P = ns.Projection
+        for _, c in ipairs(P.continents or {}) do
+            if c.instance == instance and c.top then
+                return ns.View.ToViewport(P.WorldToCanvas(c, wx, wy))
+            end
+        end
+    end,
+}

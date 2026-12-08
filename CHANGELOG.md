@@ -1,5 +1,10 @@
 # Just A Good Map
 
+## 0.6.0-beta4
+
+- Flight times on the map now come from Just A Good Flight Path itself (0.1.0-beta2 or later): JAGMap only offers
+  its flight points to other addons (JAGMap.FlightPins) and no longer has any flight-time code of its own.
+
 ## 0.6.0-beta3
 
 - With Just A Good Flight Path installed: flight times between flight points (click one to pick it, it's lit and
