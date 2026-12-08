@@ -14,6 +14,7 @@
 ## X-Website: https://github.com/canb227/JAGMap
 ## X-Curse-Project-ID: 1859708
 
+Libs\JAGVersion.lua
 Core\Namespace.lua
 Core\Events.lua
 Core\Database.lua

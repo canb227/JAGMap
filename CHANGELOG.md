@@ -1,5 +1,12 @@
 # Just A Good Map
 
+## Unreleased
+
+- Tells you, with one chat line per addon per session, when a guildmate or group member runs a newer version of
+  a Just A Good addon you have (JAGVersion, shared by all JAG addons).
+- No more chat line when you discover a zone; the map key and the addon compartment no longer print a note
+  while the map is docked (a typed /jagmap still does).
+
 ## 0.6.0-beta4
 
 - Flight times on the map now come from Just A Good Flight Path itself (0.1.0-beta2 or later): JAGMap only offers
