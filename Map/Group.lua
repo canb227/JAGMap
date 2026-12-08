@@ -100,10 +100,21 @@ local function Units()
     return nil, 0
 end
 
-local inGroup = {}
+-- The group's names, as guildmates' and friends' messages name them: Forever's addon-message sender is
+-- "First Last" (a space), while UnitName gives the first name and the last name apart (docs/research/03).
+-- inGroup: those full names and first names; groupClass: first name -> class, for a peer whose name came in
+-- another form ("First-Last", first name alone).
+local inGroup, groupClass = {}, {}
+local function InGroup(name, class)
+    if inGroup[name] then return true end
+    local first = type(name) == "string" and name:match("^([^%s%-]+)")
+    return first ~= nil and groupClass[first] ~= nil and (class == nil or groupClass[first] == false or groupClass[first] == class)
+end
+
 local function Poll()
     count = 0
     wipe(inGroup)
+    wipe(groupClass)
     stats.party, stats.guild, stats.hidden = 0, 0, 0
     local kind, n = Units()
     for i = 1, n do
@@ -111,12 +122,19 @@ local function Poll()
         local isMe = UnitIsUnit(unit, "player")
         if ns.IsSecret(isMe) then isMe = false end
         if not isMe then
-            local name = UnitName(unit)
-            if name and not ns.IsSecret(name) then inGroup[name] = true end
+            local name, last = UnitName(unit)
+            local _, class = UnitClass(unit)
+            if ns.IsSecret(class) then class = nil end
+            if type(name) == "string" and not ns.IsSecret(name) and name ~= "" then
+                inGroup[name] = true
+                groupClass[name] = class or false
+                if type(last) == "string" and not ns.IsSecret(last) and last ~= "" then
+                    inGroup[name .. " " .. last], inGroup[name .. "-" .. last] = true, true
+                end
+            end
             local inst, wx, wy = ns.Projection.UnitWorld(unit)
             local d = inst and Use(inst, wx, wy)
             if d then
-                local _, class = UnitClass(unit)
                 local r, g, b = ClassColor(class)
                 Style(d, DOT, r, g, b)
                 d.unit, d.name = unit, nil
@@ -129,7 +147,7 @@ local function Poll()
     local guildOn = ns.db.guildMembers ~= false
     for name, p in pairs(ns.Share.Peers()) do
         local friend0 = p.friend or (ns.Friends.Get(name) ~= nil)
-        if not inGroup[name] and (guildOn or not p.guild or friend0) then
+        if not InGroup(name, p.class) and (guildOn or not p.guild or friend0) then
             local d = Use(p.inst, p.wx, p.wy)
             if d then
                 local r, g, b = ClassColor(p.class)
