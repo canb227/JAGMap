@@ -25,6 +25,8 @@ local addonName, ns = ...
 local H = {}
 ns.Hover = H
 
+local TITLE_SCALE, SUBTITLE_SCALE = 0.72, 0.85   -- the zone title and area line over the map
+
 local MASK_PATH = "Interface\\AddOns\\" .. addonName .. "\\Media\\Areas\\"
 local ZONE_COLOUR = { 1, 0.82, 0.5, 0.16 }
 local AREA_COLOUR = { 1, 0.9, 0.62, 0.3 }
@@ -105,7 +107,10 @@ function H.Init(canvas, overlay)
     title:SetTextColor(1, 1, 1)
     title:SetShadowColor(0, 0, 0, 1)
     title:SetShadowOffset(1, -1)
+    -- the game's fonts, a little smaller: full size they crowded the top of the map
+    if title.SetTextScale then title:SetTextScale(TITLE_SCALE) end
     subtitle = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    if subtitle.SetTextScale then subtitle:SetTextScale(SUBTITLE_SCALE) end
     subtitle:SetPoint("TOP", title, "BOTTOM", 0, -4)
     subtitle:SetTextColor(1, 0.92, 0.75)
     subtitle:SetShadowColor(0, 0, 0, 1)
