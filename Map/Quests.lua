@@ -254,10 +254,18 @@ end
 ---------------------------------------------------------------------------------------------------------------
 -- Reading the game's quest data
 
+-- (diag.skipped: quest ID -> why a quest the game lists on some map was left off, for checking)
 local function ShouldShowQuest(qid, info)
-    if info.isMapIndicatorQuest then return false end
-    if Call(QuestUtils_IsQuestWorldQuest, qid) or Call(QuestUtils_IsQuestBonusObjective, qid) then return false end
-    if HaveQuestData and not HaveQuestData(qid) then return false end
+    local why
+    if info.isMapIndicatorQuest then why = "map indicator"
+    elseif Call(QuestUtils_IsQuestWorldQuest, qid) then why = "world quest"
+    elseif Call(QuestUtils_IsQuestBonusObjective, qid) then why = "bonus objective"
+    elseif HaveQuestData and not HaveQuestData(qid) then why = "no data yet" end
+    if why then
+        diag.skipped = diag.skipped or {}
+        diag.skipped[qid] = why
+        return false
+    end
     return true
 end
 
