@@ -568,11 +568,9 @@ end
 ---------------------------------------------------------------------------------------------------------------
 -- Quest areas
 
--- fill: the area's inside alpha (0-255); the tracked quests' frames draw a light fill (TRACKED_FILL) under a full
--- outline: outline alone, small areas (a few dozen yards: a grave, a wreck) didn't show at all, and a light fill
--- keeps a quest whose area is a whole zone from washing the zone over.
-local TRACKED_FILL, TRACKED_BORDER = 56, 255
-local function Blob(z, cache, layer, fill, border)
+-- fill: the area's inside alpha (0-255); the tracked quests' frames draw the outline only, as the game's minimap
+-- rings them (a quest whose area is a whole zone would otherwise wash the zone over).
+local function Blob(z, cache, layer, fill)
     cache, layer = cache or blobs, layer or blobLayer
     local f = cache[z]
     if f ~= nil then return f or nil end
@@ -585,7 +583,7 @@ local function Blob(z, cache, layer, fill, border)
     frame:SetFillTexture("Interface\\WorldMap\\UI-QuestBlob-Inside")
     frame:SetBorderTexture("Interface\\WorldMap\\UI-QuestBlob-Outside")
     frame:SetFillAlpha(fill or 128)
-    frame:SetBorderAlpha(border or 192)
+    frame:SetBorderAlpha(192)
     frame:SetBorderScalar(1.0)
     frame:EnableMouse(false)
     local x0, y0, x1, y1
@@ -620,7 +618,7 @@ local function DrawTracked(on)
         for qid in pairs(set) do
             if watched[qid] and qid ~= super and qid ~= hovered then
                 if not f then
-                    f = Blob(z, trackedBlobs, trackedLayer, TRACKED_FILL, TRACKED_BORDER)
+                    f = Blob(z, trackedBlobs, trackedLayer, 0)
                     if not f then return end
                     LayOut(f)
                 end
