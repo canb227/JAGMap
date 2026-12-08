@@ -189,10 +189,7 @@ function Z.ExploredByGame(area) return explored[area] == true end
 function Z.Unlock(z)
     if ns.char.zones[z.area] then return false end
     ns.char.zones[z.area] = true
-    if not explored[z.area] then
-        ns.Print("%s discovered: its close-up map detail is unlocked.", z.name)
-        Changed()
-    end
+    if not explored[z.area] then Changed() end
     return true
 end
 

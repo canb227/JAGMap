@@ -727,10 +727,7 @@ function V.Show()
 end
 
 function V.Toggle()
-    if dockedTo then
-        ns.Print("the map is open over the game's map: close it as the game's (M or Escape).")
-        return
-    end
+    if dockedTo then return end  -- docked: it closes with the game's map (M or Escape); /jagmap says so
     if window and window:IsShown() then window:Hide() else V.Show() end
 end
 

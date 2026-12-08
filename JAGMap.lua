@@ -1,7 +1,13 @@
 -- Entry points: slash commands, the addon compartment, and the key binding (Bindings.xml).
 local _, ns = ...
 
-ns.Command("", "show or hide the map", function() ns.View.Toggle() end)
+ns.Command("", "show or hide the map", function()
+    if ns.View.IsDocked() then
+        ns.Print("the map is open over the game's map: close it as the game's (M or Escape).")
+        return
+    end
+    ns.View.Toggle()
+end)
 ns.Command("me", "centre the map on you", function()
     ns.View.Show()
     if ns.View.IsShown() then ns.View.CenterOnPlayer() end
