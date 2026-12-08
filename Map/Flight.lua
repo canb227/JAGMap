@@ -5,6 +5,9 @@
 -- flight master) and when the map opens. Fixed size over the canvas, the same at every zoom. Only nodes that
 -- really are flight masters (Data/Flights.lua): the game also lists ones nobody can fly from (Eastern
 -- Plaguelands' towers), and so does its own map.
+-- With Just A Good Flight Path installed (its global JAGFlightPath), flight times too: hovering a flight point
+-- gives the time from the one you picked (click one; click it again to stop), or from the nearest one to you,
+-- and draws the route; the picked one is ringed. Without it, none of this shows.
 local _, ns = ...
 local F = {}
 ns.Flight = F
@@ -27,6 +30,51 @@ local function Visible(faction, node)
     return true
 end
 
+local byNode = {}               -- node ID -> its pin, while shown
+local routeLines = {}
+
+local function FlightPath() return _G.JAGFlightPath end
+
+local function HideRoute()
+    for _, l in ipairs(routeLines) do l:Hide() end
+end
+
+-- The route from the flight-time origin to this pin, drawn between the pins it goes through.
+local function ShowRoute(pin)
+    HideRoute()
+    local fp = FlightPath()
+    if not (fp and fp.GetOrigin and fp.Estimate and pin.nodeID) then return end
+    local ok, origin = pcall(fp.GetOrigin)
+    if not ok or not origin or origin == pin.nodeID then return end
+    local ok2, secs, route = pcall(fp.Estimate, origin, pin.nodeID)
+    if not ok2 or not secs or type(route) ~= "table" then return end
+    for i = 1, #route - 1 do
+        local a, b = byNode[route[i]], byNode[route[i + 1]]
+        if a and b and a:IsShown() and b:IsShown() then
+            local l = routeLines[i]
+            if not l then
+                l = layer:CreateLine(nil, "BACKGROUND")
+                l:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Line")
+                l:SetThickness(16)
+                routeLines[i] = l
+            end
+            l:ClearAllPoints()
+            l:SetStartPoint("CENTER", a)
+            l:SetEndPoint("CENTER", b)
+            l:Show()
+        end
+    end
+end
+
+local function ShowPicked()
+    local fp = FlightPath()
+    local picked = fp and fp.GetPickedOrigin and fp.GetPickedOrigin()
+    for i = 1, count do
+        local p = pins[i]
+        if p.ring then p.ring:SetShown(picked ~= nil and p.nodeID == picked) end
+    end
+end
+
 local function OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.name or "")
@@ -42,11 +90,18 @@ local function OnEnter(self)
         end
         GameTooltip:AddLine(text, 0.6, 0.6, 0.6, true)
     end
+    local fp = FlightPath()
+    if fp and fp.AddTooltipLines and self.nodeID and not self.undiscovered then
+        local ok, err = pcall(fp.AddTooltipLines, GameTooltip, self.nodeID)
+        if not ok then ns.Break("Flight times (JAGFlightPath)", err) end
+        pcall(ShowRoute, self)
+    end
     GameTooltip:Show()
 end
 
 local function OnLeave(self)
     if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+    HideRoute()
 end
 
 local function Pin(i)
@@ -56,6 +111,13 @@ local function Pin(i)
     p:SetSize(SIZE, SIZE)
     p.icon = p:CreateTexture(nil, "ARTWORK")
     p.icon:SetAllPoints()
+    -- ringed while it's the origin picked for flight times (JAGFlightPath)
+    p.ring = p:CreateTexture(nil, "OVERLAY")
+    p.ring:SetPoint("CENTER")
+    p.ring:SetSize(SIZE * 1.7, SIZE * 1.7)
+    p.ring:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight")   -- the game's taxi map's own glow
+    p.ring:SetBlendMode("ADD")
+    p.ring:Hide()
     ns.Pins.HoverOnly(p)
     p:SetScript("OnEnter", OnEnter)
     p:SetScript("OnLeave", OnLeave)
@@ -81,6 +143,8 @@ local function AddNodes(uiMap, toCanvas, faction, seen)
             if id then seen[id] = true end
             count = count + 1
             local p = Pin(count)
+            p.nodeID = id
+            if id then byNode[id] = p end
             p.cx, p.cy, p.hidden = x, y, nil
             p.name, p.faction = Clean(node.name), Clean(node.faction)
             p.undiscovered = Clean(node.isUndiscovered) == true
@@ -104,6 +168,7 @@ end
 -- Each continent's map; if one gives none (the game may only list them on zone maps), each of its zones' maps.
 local function Scan()
     count = 0
+    wipe(byNode)
     stats.nodes, stats.undiscovered, stats.maps = 0, 0, 0
     if ns.db.flights == false or not (C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap) then
         for i = 1, #pins do pins[i].hidden = true pins[i]:Hide() end
@@ -124,12 +189,33 @@ local function Scan()
         pins[i].hidden = true
         pins[i]:Hide()
     end
+    ShowPicked()
 end
 
 function F.Init()
     layer = ns.Pins.Group(1)
     ns.db.diag.flight = stats
     pcall(ns.On, "TAXI_NODE_STATUS_CHANGED", function() dirty = true end)
+    local fp = FlightPath()
+    if fp and fp.RegisterCallback then fp.RegisterCallback(ShowPicked) end
+end
+
+-- A click on a flight point (View.lua's click handling): with JAGFlightPath, pick it as where flight times
+-- are counted from (or stop, if it already is). True if the click was taken.
+function F.Click(pin)
+    local fp = FlightPath()
+    if not (fp and fp.ToggleOrigin and pin and pin.nodeID and not pin.undiscovered) then return false end
+    pcall(fp.ToggleOrigin, pin.nodeID)
+    ShowPicked()
+    if pin:IsMouseOver() then OnEnter(pin) end      -- the tooltip now reads from the new origin
+    return true
+end
+
+function F.PinUnderMouse()
+    for i = 1, count do
+        local p = pins[i]
+        if p:IsShown() and p:IsMouseOver() then return p end
+    end
 end
 
 -- The map opened: the nodes may have changed while it was closed.

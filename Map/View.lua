@@ -533,7 +533,10 @@ local function Create()
             -- a click (not a pan) on a dungeon entrance: its map
             local pin = click and ns.Dungeons.PinUnderMouse()
             local dock = click and not pin and ns.Transports.PinUnderMouse()
-            if pin then
+            local flight = click and not pin and not dock and ns.Flight.PinUnderMouse()
+            if flight and ns.Flight.Click(flight) then
+                vx, vy = 0, 0
+            elseif pin then
                 vx, vy = 0, 0
                 ns.DungeonView.OpenEntrance(pin.instances)
             elseif dock then                                -- a boat's or zeppelin's dock: to the other end
