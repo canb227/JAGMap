@@ -35,9 +35,6 @@ local trackedLayer
 local watched = {}                          -- questID -> true: the tracked quests
 local trackedDrawn                          -- whether tracked areas are drawn now
 local zoneQuests = {}                       -- zone -> { questID = true } for quests with a marker on that zone
-local zoneAreas = {}                        -- zone -> { questID = true } for every zone whose map lists the quest:
-                                            -- each zone's map only has the quest's areas inside it, so a quest's
-                                            -- areas are drawn on every zone that lists it, not just its marker's
 local requested, offerInfo = {}, {}         -- zone -> true once asked; zone -> list of offers
 local dirty, offersDirty = true, true
 local moreRequests = true                   -- zones in view still to ask for quest givers
@@ -441,7 +438,6 @@ end
 local function ReadQuests()
     nMarkers = 0
     wipe(zoneQuests)
-    wipe(zoneAreas)
     ReadWatched()
     super = C_SuperTrack and Num(C_SuperTrack.GetSuperTrackedQuestID())
     if super == 0 then super = nil end
@@ -462,8 +458,6 @@ local function ReadQuests()
                 if qid and ShouldShowQuest(qid, info) then
                     zoneQuests[m] = zoneQuests[m] or {}
                     zoneQuests[m][qid] = true
-                    zoneAreas[m] = zoneAreas[m] or {}
-                    zoneAreas[m][qid] = true
                 end
             end
         end
@@ -484,10 +478,6 @@ local function ReadQuests()
     end
     local kept, listed, byZone = {}, {}, {}
     for _, e in ipairs(entries) do
-        if not e.waypoint then
-            zoneAreas[e.z] = zoneAreas[e.z] or {}
-            zoneAreas[e.z][e.qid] = true
-        end
         local key = e.waypoint and -e.qid or e.qid
         listed[e.qid] = (listed[e.qid] and listed[e.qid] .. ", " or "") .. e.z.name .. (e.owns and "*" or "")
         if e.owns or (not owned[key] and not kept[key]) then
@@ -625,7 +615,7 @@ local function DrawTracked(on)
     trackedDrawn = on
     diag.tracked = {}
     if not on or (GetCVarBool and not GetCVarBool("questPOI")) then return end
-    for z, set in pairs(zoneAreas) do
+    for z, set in pairs(zoneQuests) do
         local f
         for qid in pairs(set) do
             if watched[qid] and qid ~= super and qid ~= hovered then
@@ -647,8 +637,8 @@ local function DrawBlobs()
     end
     diag.selected = {}
     if GetCVarBool and not GetCVarBool("questPOI") then return end
-    -- on each zone whose map lists the quest (its areas there), once: the selected and hovered quest can be the same one
-    for z, set in pairs(zoneAreas) do
+    -- on each zone that kept the quest (ReadQuests), once: the selected and hovered quest can be the same one
+    for z, set in pairs(zoneQuests) do
         local f
         local h = hovered ~= super and hovered or nil
         for _, qid in ipairs({ super or 0, h or 0 }) do
