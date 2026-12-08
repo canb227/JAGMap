@@ -68,8 +68,12 @@ local function PlaceAlpha(d)
     return I.Alpha()
 end
 
--- A place is drawn while underground places are on (ns.db.underground), or always if it's exempt.
-function I.Shown(d) return d.exempt ~= nil or ns.db.underground ~= false end
+-- A place is drawn while underground places are on (ns.db.underground); an exempt place (a city: Undercity,
+-- Ironforge) instead with the city minimaps (ns.db.cityDetail): off, the city's own map shows alone.
+function I.Shown(d)
+    if d.exempt ~= nil then return ns.db.cityDetail == true end
+    return ns.db.underground ~= false
+end
 
 local function Show(d)
     local all = ns.db.detail == "all"

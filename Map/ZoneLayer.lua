@@ -390,6 +390,7 @@ end
 -- City minimaps on or off: the cities move over or under the minimap detail.
 function L.SetCityDetail(on)
     ns.db.cityDetail = on and true or false
+    if ns.Interiors and ns.Interiors.Refresh then ns.Interiors.Refresh() end     -- (Undercity's, Ironforge's)
     L.OnUnlocksChanged()
     if ns.View then ns.View.Refresh() end
 end
