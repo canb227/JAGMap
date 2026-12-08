@@ -807,6 +807,45 @@ function Q.Focus(qid)
 end
 
 function Q.Counts() return nMarkers, nOffers, diag.blobs end
+
+-- Diagnostics (/jagmap debug poi): what the game tells addons about the selected quest's spots, saved in
+-- diag.poi: how many areas it has (GetQuestPOIBlobCount), whatever GetQuestPOIs returns, its objectives.
+-- Looking for a way to draw every spot of a quest with several (the game's minimap rings each; its world map
+-- and DrawBlob only the nearest).
+function Q.DebugPOI()
+    local qid = C_SuperTrack and Num(C_SuperTrack.GetSuperTrackedQuestID())
+    if not qid or qid == 0 then ns.Print("select a quest first (click its marker)") return end
+    local out = { quest = qid }
+    local function Dump(...)
+        local t = {}
+        for i = 1, select("#", ...) do
+            local v = select(i, ...)
+            if ns.IsSecret(v) then t[i] = "<secret>"
+            elseif type(v) == "table" then
+                local parts = {}
+                for k, w in pairs(v) do parts[#parts + 1] = tostring(k) .. "=" .. (type(w) == "table" and "{..}" or tostring(w)) end
+                t[i] = "{" .. table.concat(parts, ", ") .. "}"
+            else t[i] = tostring(v) end
+        end
+        return table.concat(t, " | ")
+    end
+    for _, name in ipairs({ "GetQuestPOIBlobCount", "GetQuestPOIs", "GetQuestPOILeaderBoard" }) do
+        local fn = _G[name]
+        if fn then
+            local ok = { pcall(fn, qid) }
+            out[name] = ok[1] and Dump(unpack(ok, 2)) or ("error: " .. tostring(ok[2]))
+        else
+            out[name] = "missing"
+        end
+    end
+    local objectives = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(qid)
+    out.objectives = {}
+    for i, o in ipairs(objectives or {}) do out.objectives[i] = Dump(o) end
+    local ok, a, b, c, d = pcall(C_QuestLog.GetNextWaypoint, qid)
+    out.nextWaypoint = ok and Dump(a, b, c, d) or tostring(a)
+    diag.poi = out
+    ns.Print("quest %d: %s areas; saved to the diagnostics, /reload to write them", qid, out.GetQuestPOIBlobCount)
+end
 function Q.Marker(i) return markers[i] end
 
 -- Markers shown (or that would be, if in view).
