@@ -147,6 +147,20 @@ end
 -- rather than the template's, which reads state from the button. Calling these from addon code doesn't taint the
 -- objective tracker: its event handlers run clean even when our call fires the event (ForeverTaintProbe,
 -- docs/research/03-in-game-results.md). Out of combat only, to be safe: that was only tested out of combat.
+-- Docked, the game's quest log beside our map opens to the clicked quest's details, as clicking it in the log does
+-- (QuestMapFrame_ShowQuestDetails: the game's own function, out of combat, only for a quest in the log). Its focus
+-- hook (Dock.lua) then centres our map on the quest, as a click in the log does. Calling the game's function from
+-- addon code may taint the log's details frame; checked with the taint log before release.
+local function OpenDetails(qid)
+    if not (ns.View.IsDocked and ns.View.IsDocked()) or InCombatLockdown() then return end
+    if not (QuestMapFrame_ShowQuestDetails and C_QuestLog.GetLogIndexForQuestID) then return end
+    if not Num(C_QuestLog.GetLogIndexForQuestID(qid)) then return end
+    local log = WorldMapFrame and WorldMapFrame.QuestLog
+    if log and log.IsShown and not log:IsShown() then return end      -- (the log closed beside the map: left so)
+    local ok, err = pcall(QuestMapFrame_ShowQuestDetails, qid)
+    if not ok then diag.detailsError = tostring(err) end
+end
+
 local function MarkerClick(self, button)
     if button ~= "LeftButton" or InCombatLockdown() then return end
     local qid = self.questID
@@ -171,6 +185,7 @@ local function MarkerClick(self, button)
         C_QuestLog.AddQuestWatch(qid)
     end
     C_SuperTrack.SetSuperTrackedQuestID(qid)
+    OpenDetails(qid)
 end
 
 local function HideTooltip(self)
