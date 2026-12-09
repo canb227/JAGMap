@@ -1,6 +1,6 @@
 # Just A Good Map
 
-## Unreleased
+## 0.6.0-beta5
 
 - Tells you, with one chat line per addon per session, when a guildmate or group member runs a newer version of
   a Just A Good addon you have (JAGVersion, shared by all JAG addons).
