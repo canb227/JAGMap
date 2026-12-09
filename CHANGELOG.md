@@ -1,6 +1,6 @@
 # Just A Good Map
 
-## Unreleased
+## 0.6.0-beta7
 
 - Other addons can show the map inside their own windows (JAGMap.Embed): Just A Good Flight Path uses it for its
   flight master window.
