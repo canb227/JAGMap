@@ -43,6 +43,7 @@ Map\MinimapLayer.lua
 Map\Interiors.lua
 Map\Markers.lua
 Map\Corpse.lua
+Map\Mark.lua
 Map\Flight.lua
 Map\Transports.lua
 Map\Dungeons.lua

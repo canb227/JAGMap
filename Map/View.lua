@@ -301,6 +301,10 @@ local function OnUpdate(_, dt)
         local ok, err = Timed("Corpse.Update", ns.Corpse.Update, changed)
         if not ok then ns.Break("corpse", err) end
     end
+    if not ns.broken.mark then
+        local ok, err = Timed("Mark.Update", ns.Mark.Update, changed)
+        if not ok then ns.Break("mark", err) end
+    end
     if not ns.broken.zoneart then
         local ok, err = Timed("ZoneLayer.Tick", ns.ZoneLayer.Tick, dt, rect)
         if not ok then ns.Break("zoneart", err) end
@@ -500,6 +504,7 @@ local function Create()
     ns.Group.Init()
     ns.Labels.Init()
     ns.Corpse.Init()
+    ns.Mark.Init()
     ns.ZoneBadges.Init()
     ns.Flight.Init()
     ns.Dungeons.Init()
