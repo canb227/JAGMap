@@ -1,5 +1,10 @@
 # Just A Good Map
 
+## 0.6.0-beta6
+
+- "Show on map" on a dungeon quest goes to the dungeon's entrance and opens the dungeon's own map.
+- With Just A Good Flight Path 0.1.0-beta4: the picked flight point sits in a thin gold ring.
+
 ## 0.6.0-beta5
 
 - Tells you, with one chat line per addon per session, when a guildmate or group member runs a newer version of
