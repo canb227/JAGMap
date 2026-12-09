@@ -1,5 +1,10 @@
 # Just A Good Map
 
+## Unreleased
+
+- Other addons can show the map inside their own windows (JAGMap.Embed): Just A Good Flight Path uses it for its
+  flight master window.
+
 ## 0.6.0-beta6
 
 - "Show on map" on a dungeon quest goes to the dungeon's entrance and opens the dungeon's own map.

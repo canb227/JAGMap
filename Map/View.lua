@@ -36,6 +36,8 @@ local dirty, more = true, false
 local rect = {}                 -- reused view rect handed to the layers
 local nextHover = 0
 local dockedTo                  -- the game's map frame while we're docked over it (Map/Dock.lua), else nil
+local embedHost, embedLost      -- another addon's frame we fill (JAGMap.Embed), and what to call if we're taken back
+local releasing                 -- (while V.Unembed hides the window)
 local chrome                    -- BasicFrameTemplateWithInset's own regions and frames (border, title bar, close)
 local titleText                 -- our title
 local grip
@@ -549,6 +551,9 @@ local function Create()
     end)
     f:SetScript("OnUpdate", OnUpdate)
     f:SetScript("OnHide", function()
+        local embedded = embedHost ~= nil
+        -- hidden from outside (Escape) while embedded: give the window back, and tell the host
+        if embedded and not releasing then C_Timer.After(0, function() V.Unembed(true) end) end
         -- the view it closed on may have left the zones around you undrawn (zoomed out, elsewhere): draw the opening
         -- view once, invisibly, so they're loaded for the next opening
         C_Timer.After(0, function() if not window:IsShown() then pcall(V.Warm) end end)    -- (next frame)
@@ -561,7 +566,7 @@ local function Create()
         end
         if ns.Options then ns.Options.Hide() end
         drag = nil
-        SaveView()
+        if not embedded then SaveView() end         -- (an embedded view isn't the world map's "last" view)
         ns.Hover.Clear()
     end)
 
@@ -721,13 +726,14 @@ local function Open()
 end
 
 function V.Show()
+    if embedHost then return end
     if not Ensure() then return end
     if dockedTo then window:Show() return end
     Open()
 end
 
 function V.Toggle()
-    if dockedTo then return end  -- docked: it closes with the game's map (M or Escape); /jagmap says so
+    if dockedTo or embedHost then return end  -- docked: it closes with the game's map (M or Escape); /jagmap says so
     if window and window:IsShown() then window:Hide() else V.Show() end
 end
 
@@ -877,6 +883,7 @@ end
 
 function V.Dock(map, mapArea)
     if not Ensure() then return end
+    if embedHost then V.Unembed(true) end          -- the game's map takes the window back
     local wasDocked = dockedTo ~= nil
     dockedTo = map
     mapArea = mapArea or map
@@ -917,6 +924,62 @@ function V.Undock()
 end
 
 function V.IsDocked() return dockedTo ~= nil end
+
+-- Embedded (JAGMap.Embed, for other addons): the map, with everything on it, fills another addon's frame, without
+-- its own window dress, until V.Unembed. There is one map: while the game's map has it (docked and open) it can't
+-- be embedded, and opening the game's map takes it back (onLost is called then, and when Escape hides it).
+function V.Embed(host, onLost)
+    if type(host) ~= "table" or not host.GetObjectType then return false end
+    if dockedTo then return false end
+    if not Ensure() then return false end
+    if embedHost and embedHost ~= host then V.Unembed(true) end
+    embedHost, embedLost = host, onLost
+    window:ClearAllPoints()
+    window:SetAllPoints(host)
+    window:SetToplevel(false)
+    ns.Dock.Adopt(window, host, 5)
+    Dress(true, window)
+    if window:IsShown() then
+        viewport:GetRect()
+        Limits()
+        Clamp()
+        dirty = true
+    else
+        Open()
+    end
+    return true
+end
+
+function V.Unembed(lost)
+    if not embedHost then return end
+    local cb = embedLost
+    releasing = true
+    window:Hide()
+    releasing = nil
+    embedHost, embedLost = nil, nil
+    ns.Dock.Release(window, "HIGH")
+    window:SetToplevel(true)
+    Dress(false)
+    PlaceFree()
+    if lost and type(cb) == "function" then
+        local ok, err = pcall(cb)
+        if not ok then geterrorhandler()(err) end
+    end
+end
+
+function V.EmbeddedIn() return embedHost end
+
+-- for other addons: JAGMap.Embed
+--   Show(host, onLost) -> true if the map now fills host (a frame of yours); false if it can't (the game's map has
+--     it open). onLost() runs if it's taken back without your Hide (the game's map opened, Escape).
+--   Hide()  give it back.   Host() -> the frame it fills, or nil.
+JAGMap = JAGMap or {}
+JAGMap.Embed = {
+    apiVersion = 1,
+    Show = function(host, onLost) return V.Embed(host, onLost) == true end,
+    Hide = function() V.Unembed(false) end,
+    Host = function() return embedHost end,
+}
 
 -- Docked, every frame (Dock.Tick): our map kept in the game's map's strata, just over its pins (the game sets its
 -- map's strata as it opens, and raises it among the windows when clicked).
