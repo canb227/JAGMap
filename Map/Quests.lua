@@ -784,7 +784,15 @@ function Q.Focus(qid)
         for _, z in ipairs(zones or {}) do
             if z.uiMap == uiMap then zone = z break end
         end
-        if not zone and not sub then return false end
+        if not zone and not sub then
+            -- a dungeon quest: its dungeon's entrance on the world, and the dungeon's own map if we have one
+            local x, y, instances = ns.Dungeons.EntranceFor(uiMap)
+            if not x then return false end
+            ns.View.Focus(x, y)
+            if ns.DungeonView and instances then ns.DungeonView.OpenEntrance(instances) end
+            diag.focusDungeon = instances and instances[1][1] or "?"
+            return true
+        end
         local x0, y0, x1, y1
         if zone then x0, y0, x1, y1 = ns.Projection.ZoneRect(zone) else x0, y0, x1, y1 = unpack(sub.rect) end
         if not x0 then return false end

@@ -259,6 +259,45 @@ end
 
 function D.Count() return count end
 
+-- A dungeon's map (a game uiMap, as GetQuestUiMapID gives a dungeon quest's) to its entrance: canvas x, y and the
+-- entrance's instances that are that dungeon (rows of Data/Dungeons.lua), or nil. By the instance the map is in
+-- (C_Map.GetWorldPosFromMapPos), else by name.
+function D.EntranceFor(uiMap)
+    if type(uiMap) ~= "number" or uiMap <= 0 then return nil end
+    local P = ns.Projection
+    local instID
+    if C_Map.GetWorldPosFromMapPos and CreateVector2D then
+        local ok, inst = pcall(C_Map.GetWorldPosFromMapPos, uiMap, CreateVector2D(0.5, 0.5))
+        instID = ok and Clean(inst) or nil
+    end
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(uiMap)
+    local name = info and Clean(info.name)
+    local byMap = {}
+    for _, inst in ipairs({ 0, 1 }) do
+        for _, z in ipairs(ns.Zones.Zones(inst)) do byMap[z.uiMap] = z end
+    end
+    for _, e in ipairs(ns.DungeonData or {}) do
+        local instances = e.map and e[3] or e[4]
+        local match = {}
+        for _, inst in ipairs(instances) do
+            if (instID and inst[6] == instID) or (name and (inst[1] == name or inst[1]:find(name, 1, true) == 1)) then
+                match[#match + 1] = inst
+            end
+        end
+        if #match > 0 then
+            local x, y
+            if e.map then
+                local z = byMap[e.map]
+                if z then x, y = P.ZoneToCanvas(z, e[1], e[2]) end
+            else
+                local c = P.byInstance[e[1]]
+                if c then x, y = P.WorldToCanvas(c, e[2], e[3]) end
+            end
+            if x then return x, y, match end
+        end
+    end
+end
+
 -- The entrance under the mouse (the one a press started on), or nil.
 function D.PinUnderMouse()
     if pressed and pressed:IsShown() then return pressed end
