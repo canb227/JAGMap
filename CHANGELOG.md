@@ -1,5 +1,10 @@
 # Just A Good Map
 
+## Unreleased
+
+- Flight points can be put over every other marker for hover and clicks (JAGMap.FlightPins.SetPriority): Just A
+  Good Flight Path does while the map is in its flight master window.
+
 ## 0.6.0-beta7
 
 - Other addons can show the map inside their own windows (JAGMap.Embed): Just A Good Flight Path uses it for its

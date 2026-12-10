@@ -177,8 +177,27 @@ local function Scan()
     Call("OnScan")
 end
 
+-- Flight points over every other marker (quests, entrances, docks, group dots...), for hover and clicks: while an
+-- addon asks (JAGFlightPath, with the map in its flight master window). Else they sit low, under the rest.
+local LOW, HIGH = 1, 9
+local priority = false
+function F.HasPriority() return priority end
+function F.SetPriority(on)
+    on = on == true
+    if on == priority or not layer then priority = on return end
+    priority = on
+    local base = ns.Pins.frame:GetFrameLevel()
+    local old = layer:GetFrameLevel()
+    local new = base + (on and HIGH or LOW)
+    layer:SetFrameLevel(new)
+    for i = 1, #pins do                         -- (children keep their place over the layer)
+        local p = pins[i]
+        p:SetFrameLevel(math.max(new + 1, (p:GetFrameLevel() or old) - old + new))
+    end
+end
+
 function F.Init()
-    layer = ns.Pins.Group(1)
+    layer = ns.Pins.Group(priority and HIGH or LOW)
     ns.db.diag.flight = stats
     pcall(ns.On, "TAXI_NODE_STATUS_CHANGED", function() dirty = true end)
 end
@@ -233,6 +252,7 @@ function F.Pin(i) return pins[i] end
 --   h.OnLeave(pin), h.OnClick(pin) -> true if taken, h.OnScan() (the pins were rebuilt), h.OnViewChanged() (the
 --   map moved or zoomed: redo anything drawn over it).
 -- Pins(): the flight point pins shown, each a frame with .nodeID (C_TaxiMap's), .name, .undiscovered, .icon.
+-- SetPriority(on): the flight points over every other marker for hover and clicks (off: under them, the default).
 -- PinForNode(nodeID), SetPinScale(pin, factor) (on top of the user's icon size), Layer() (a frame over the map
 --   to draw on), WorldToLayer(instance, x, y) -> x, y from Layer()'s top left (y down), for a world position on
 --   a continent (instance 0 Eastern Kingdoms, 1 Kalimdor); nil if not on the map.
@@ -252,6 +272,8 @@ JAGMap.FlightPins = {
         ns.Pins.Place(pin)
     end,
     Layer = function() return layer end,
+    SetPriority = function(on) F.SetPriority(on) end,    -- flight points over every other marker, or back under
+    HasPriority = function() return F.HasPriority() end,
     WorldToLayer = function(instance, wx, wy)
         local P = ns.Projection
         for _, c in ipairs(P.continents or {}) do

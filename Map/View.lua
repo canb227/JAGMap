@@ -538,9 +538,11 @@ local function Create()
             local click = math.abs(x - drag.sx) + math.abs(y - drag.sy) < 4
             drag = nil
             -- a click (not a pan) on a dungeon entrance: its map
-            local pin = click and ns.Dungeons.PinUnderMouse()
-            local dock = click and not pin and ns.Transports.PinUnderMouse()
-            local flight = click and not pin and not dock and ns.Flight.PinUnderMouse()
+            -- (flight points first while they're given priority: JAGMap.FlightPins.SetPriority)
+            local first = click and ns.Flight.HasPriority() and ns.Flight.PinUnderMouse()
+            local pin = click and not first and ns.Dungeons.PinUnderMouse()
+            local dock = click and not first and not pin and ns.Transports.PinUnderMouse()
+            local flight = first or (click and not pin and not dock and ns.Flight.PinUnderMouse())
             if flight and ns.Flight.Click(flight) then
                 vx, vy = 0, 0
             elseif pin then
