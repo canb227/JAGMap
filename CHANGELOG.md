@@ -1,7 +1,9 @@
 # Just A Good Map
 
-## Unreleased
+## 0.6.0-beta8
 
+- The Dungeon Journal's Show on Map and Show turn-in pan the map to the spot and mark it with the game's map pin.
+- Clicking a quest marker opens the quest log beside the map to that quest (docked).
 - Flight points can be put over every other marker for hover and clicks (JAGMap.FlightPins.SetPriority): Just A
   Good Flight Path does while the map is in its flight master window.
 
