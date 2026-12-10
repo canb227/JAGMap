@@ -300,7 +300,18 @@ function DV.OnMapOpen()
     DV.Open(instances, sub ~= "" and sub or nil)
 end
 
--- Docked, step aside while Journal's map is up over the game's map frame, and come back when it goes.
+-- In a battleground or arena: the game's own map is that place's map, with everything the fight needs (bases and
+-- objectives in their owners' colours, capture timers, flag carriers, your team), all of it the game's, so nothing
+-- of ours is in the way in combat there.
+local function InPvP()
+    if not IsInInstance then return false end
+    local inside, kind = IsInInstance()
+    return Clean(inside) and (kind == "pvp" or kind == "arena") or false
+end
+DV.InPvP = InPvP
+
+-- Docked, step aside while Journal's map is up over the game's map frame or you're in a battleground or arena, and
+-- come back when that ends.
 local stepped = false
 local wait = 0
 function DV.Tick(dt)
@@ -308,7 +319,7 @@ function DV.Tick(dt)
     if wait > 0 then return end
     wait = 0.1
     if not (ns.View and ns.View.IsDocked and ns.View.IsDocked()) then stepped = false return end
-    local up = DV.JournalShown()
+    local up = DV.JournalShown() or InPvP()
     if up ~= stepped then
         stepped = up
         ns.View.StepAside(up)

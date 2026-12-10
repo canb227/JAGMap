@@ -866,6 +866,7 @@ end
 -- The game's border frame (HIGH strata, over its map and ours) draws a thin line (InsetBorderTop) along the top of
 -- its own map area, under its nav bar; our map starts higher, so the line would cut across it. Docked, it's faded out
 -- (a plain widget call, as Dock.lua's sizing; nothing written into the game's tables), and back when undocked.
+local steppedAside = false         -- the window hidden for another map (V.StepAside)
 local function InsetLine(map, alpha)
     local border = map and map.BorderFrame
     local line = type(border) == "table" and border.InsetBorderTop
@@ -920,6 +921,7 @@ function V.Undock()
     if not dockedTo then return end
     pcall(InsetLine, dockedTo, 1)
     pcall(GameOverlays, dockedTo, true)
+    steppedAside = false
     dockedTo = nil
     if ns.DungeonView and ns.DungeonView.Watch then ns.DungeonView.Watch(false) end
     if borderCopy then borderCopy:Hide() end
@@ -995,14 +997,20 @@ function V.Layer(map)
     local level = window:GetFrameLevel()
     ns.Dock.Adopt(window, map, ns.Dock.ABOVE_PINS)
     if borderCopy and window:GetFrameLevel() ~= level then borderCopy:SetFrameLevel(window:GetFrameLevel() + 40) end
-    pcall(GameOverlays, map, false)
+    if not steppedAside then pcall(GameOverlays, map, false) end
 end
 
--- Docked: hide the window while another map lies over the game's (Dungeon Journal's), and show it again after.
+-- Docked: hide the window while another map should show instead (Dungeon Journal's over the game's frame, or the
+-- game's own map in a battleground or arena), and show it again after. Stepped aside, the game's map buttons and
+-- its map-top line are given back.
 function V.StepAside(on)
     if not window or not dockedTo then return end
+    steppedAside = on and true or false
     if on then window:Hide() elseif not window:IsShown() then window:Show() end
+    pcall(GameOverlays, dockedTo, on)
+    pcall(InsetLine, dockedTo, on and 1 or 0)
 end
+function V.SteppedAside() return steppedAside end
 
 function V.ResetWindow()
     ns.db.window, ns.db.view = nil, nil
