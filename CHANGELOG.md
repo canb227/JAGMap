@@ -1,5 +1,10 @@
 # Just A Good Map
 
+## 0.6.0-beta9
+
+- In battlegrounds and arenas the game's own map shows (bases, timers, flag carriers and your team), with nothing of
+  ours running in the fight; back to our map once you're out.
+
 ## 0.6.0-beta8
 
 - The Dungeon Journal's Show on Map and Show turn-in pan the map to the spot and mark it with the game's map pin.
