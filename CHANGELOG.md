@@ -1,6 +1,6 @@
 # Just A Good Map
 
-## Unreleased
+## 0.6.0-beta10
 
 - WoW Forever's new raids on the map: Hyjal Summit (20 players) at the top of Mount Hyjal, and the Barrow Deeps
   (10 players) in Mount Hyjal's Tainted Foothills and through Blackmaw Hold in Azshara. Labelled Hyjal and Barrow.
