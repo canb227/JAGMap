@@ -24,6 +24,7 @@ local SHORT = {
     ["City of Dalaran"] = "Dala", ["The Drowned City"] = "Drowned", ["Blackmaw Hold"] = "Blackmaw",
     ["Alcaz Prison"] = "Alcaz", ["Excavation Site: Wetlands"] = "Exca", ["Ruins of Lordaeron"] = "RoL",
     ["Shaper's Terrace"] = "Shaper's", ["Krol'dok Stronghold"] = "Krol'dok", ["The Hall of Thanes"] = "HoT",
+    ["Hyjal Summit"] = "Hyjal", ["The Barrow Deeps"] = "Barrow",
 }
 
 local layer
