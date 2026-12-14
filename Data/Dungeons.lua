@@ -2,7 +2,8 @@
 -- (entrances: the Map table's corpse points) and OpenMap's Data/Forever/Places.lua (levels, wings and WoW
 -- Forever's own dungeons' spots; MIT License, Copyright (c) 2026 OpenMap contributors); regenerate rather
 -- than edit.
---   { continent (instance map), world x (north), y (west), { { name, raid, min, max, players, map }, ... } } or
+--   { continent (instance map), world x (north), y (west), { { name, raid, min, max, players, map[, how to
+--   get in] }, ... } } or
 --   { map = zone uiMap, u, v on its map, { ... } }
 
 local _, ns = ...
@@ -30,13 +31,14 @@ ns.DungeonData = {
     { 1, -3908.0, 1130.0, { { "Dire Maul - East", false, 54, 60, 5, 429 }, { "Dire Maul - West", false, 56, 60, 5, 429 }, { "Dire Maul - North", false, 56, 60, 5, 429 } } },
     { map = 1416, 0.085, 0.593, { { "City of Dalaran", false, 28, 35, 5, 2959 } } },
     { map = 1434, 0.213, 0.278, { { "The Drowned City", false, 35, 42, 5, 2970 } } },
-    { map = 1447, 0.386, 0.332, { { "Blackmaw Hold", false, 55, 60, 5, 2974 }, { "The Barrow Deeps", true, 60, 60, 10, 3052 } } },
+    { map = 1447, 0.386, 0.332, { { "Blackmaw Hold", false, 55, 60, 5, 2974 }, { "The Barrow Deeps", true, 60, 60, 10, 3052, "Through Blackmaw Hold, behind Varrox Bleakhoof" } } },
     { map = 1445, 0.753, 0.141, { { "Alcaz Prison", false, 48, 55, 5, 2994 } } },
     { map = 1437, 0.478, 0.562, { { "Excavation Site: Wetlands", false, 26, 33, 5, 2998 } } },
     { map = 1458, 0.725, 0.114, { { "Ruins of Lordaeron", false, 15, 22, 5, 2999 } } },
     { map = 1449, 0.481, 0.061, { { "Shaper's Terrace", false, 58, 60, 5, 3001 } } },
     { map = 2548, 0.375, 0.373, { { "Krol'dok Stronghold", false, 40, 47, 5, 3039 } } },
     { map = 1455, 0.277, 0.479, { { "The Hall of Thanes", false, 13, 20, 5, 3065 } } },
-    { map = 2482, 0.850, 0.330, { { "Hyjal Summit", true, 60, 60, 20, 2981 } } },
+    { map = 2482, 0.898, 0.327, { { "Hyjal Summit", true, 60, 60, 20, 2981 } } },
     { map = 2482, 0.700, 0.620, { { "The Barrow Deeps", true, 60, 60, 10, 3052 } } },
+    { map = 1452, 0.510, 0.470, { { "The Barrow Deeps", true, 60, 60, 10, 3052 } } },
 }

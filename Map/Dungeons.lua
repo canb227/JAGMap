@@ -42,7 +42,8 @@ local function Range(lo, hi)
     return ns.Format(" |cff%02x%02x%02x(%s)|r", r * 255, g * 255, b * 255, lo == hi and tostring(hi) or (lo .. "-" .. hi))
 end
 
--- One line per instance behind the entrance: name, level range, and a raid's size.
+-- One line per instance behind the entrance: name, level range, and a raid's size; under it, how to get in where
+-- the data says (the Barrow Deeps from Blackmaw Hold).
 local function OnEnter(self)
     if self.glow then self.glow:Show() end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -52,6 +53,7 @@ local function OnEnter(self)
         local text = name .. Range(lo, hi)
         if raid then text = text .. ns.Format(" |cffa0a0a0%s%s|r", RAID or "Raid", players and players > 0 and (" " .. players) or "") end
         if first then GameTooltip:SetText(text) first = false else GameTooltip:AddLine(text, 1, 1, 1) end
+        if inst[7] then GameTooltip:AddLine(inst[7], 0.63, 0.63, 0.63, true) end   -- how to get in, when it's not obvious
     end
     if self.description and self.description ~= "" then
         GameTooltip:AddLine(self.description, 1, 1, 1, true)

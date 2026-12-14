@@ -1,5 +1,11 @@
 # Just A Good Map
 
+## 0.6.0-beta11
+
+- The Barrow Deeps' third entrance, in Winterspring at the Ruins of Kel'Theril.
+- Hyjal Summit's entrance moved a little east, to where the guides put it.
+- The Barrow Deeps on Blackmaw Hold's pin now says how to get in: through Blackmaw Hold, behind Varrox Bleakhoof.
+
 ## 0.6.0-beta10
 
 - WoW Forever's new raids on the map: Hyjal Summit (20 players) at the top of Mount Hyjal, and the Barrow Deeps
